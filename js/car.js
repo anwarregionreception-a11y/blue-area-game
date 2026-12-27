@@ -1,0 +1,275 @@
+// Procedural vehicles (sedan, hatchback, police, rickshaw, motorcycle), driving physics and traffic AI.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { canvasTex, paint, hits, halfW, signals, HZ, VX } from './city.js';
+
+const basic = c => new THREE.MeshBasicMaterial({ color: c });
+let M;
+function materials() {
+  if (M) return M;
+  const plate = canvasTex(128, 48, g => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, 128, 48);
+    g.fillStyle = '#0b6b3a'; g.fillRect(0, 0, 128, 12);
+    g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '900 26px system-ui'; g.fillText('ICT-786', 64, 40);
+  });
+  return (M = {
+    glass: new THREE.MeshPhongMaterial({ color: 0x1c2c48, shininess: 120, specular: 0xff99bb }),
+    black: paint(0x17161d), chrome: new THREE.MeshPhongMaterial({ color: 0xb9bccb, shininess: 90 }),
+    head: basic(0xfff3c4), tail: basic(0xff2733), amber: basic(0xffa21f),
+    plate: new THREE.MeshBasicMaterial({ map: plate }), red: basic(0xff2030), blue: basic(0x2060ff),
+  });
+}
+const paints = {};
+const gloss = c => paints[c] || (paints[c] = new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x886677 }));
+
+// collect parts per material, then merge: a detailed vehicle costs only a few draw calls
+function builder() {
+  const map = new Map();
+  const put = (geo, mat) => { if (!map.has(mat)) map.set(mat, []); map.get(mat).push(geo.index ? geo.toNonIndexed() : geo); };
+  return {
+    box(w, h, d, mat, x, y, z, rx = 0) { const g = new THREE.BoxGeometry(w, h, d); if (rx) g.rotateX(rx); g.translate(x, y, z); put(g, mat); },
+    cyl(r, h, mat, x, y, z, axis = 'y', seg = 10) {
+      const g = new THREE.CylinderGeometry(r, r, h, seg);
+      if (axis === 'x') g.rotateZ(Math.PI / 2); else if (axis === 'z') g.rotateX(Math.PI / 2);
+      g.translate(x, y, z); put(g, mat);
+    },
+    // side profile [[z,y],...] extruded across the width, with rounded edges
+    profile(points, width, mat) {
+      const s = new THREE.Shape(points.map(([z, y]) => new THREE.Vector2(z, y)));
+      const g = new THREE.ExtrudeGeometry(s, { depth: width - 0.16, bevelEnabled: true, bevelSize: 0.07, bevelThickness: 0.08, bevelSegments: 2 });
+      g.translate(0, 0, -(width - 0.16) / 2); g.rotateY(-Math.PI / 2); put(g, mat);
+    },
+    group() {
+      const out = new THREE.Group();
+      for (const [mat, list] of map) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.castShadow = true; out.add(m); }
+      return out;
+    },
+  };
+}
+
+// each wheel is one mesh with vertex colours: one draw call instead of three
+const wheelCache = {};
+let wheelMat = null;
+function wheel(r, w) {
+  const key = r + ':' + w;
+  if (!wheelCache[key]) {
+    const tinted = (g, hex) => {
+      g = g.toNonIndexed();
+      const c = new THREE.Color(hex), n = g.attributes.position.count, a = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) c.toArray(a, i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+      return g;
+    };
+    const disc = (rad, width, seg, hex) => tinted(new THREE.CylinderGeometry(rad, rad, width, seg).rotateZ(Math.PI / 2), hex);
+    const parts = [disc(r, w, 14, 0x17161d), disc(r * 0.6, w + 0.03, 12, 0xb9bccb), disc(r * 0.2, w + 0.08, 8, 0x17161d)];
+    for (let i = 0; i < 3; i++) parts.push(tinted(new THREE.BoxGeometry(w + 0.05, r * 1.12, r * 0.11).rotateX(i * Math.PI / 3), 0x17161d));
+    wheelCache[key] = mergeGeometries(parts);
+  }
+  wheelMat = wheelMat || new THREE.MeshLambertMaterial({ vertexColors: true });
+  return new THREE.Mesh(wheelCache[key], wheelMat);
+}
+
+function carBody(b, color, hatch) {
+  const m = materials(), p = gloss(color), W = 1.9;
+  const lower = hatch
+    ? [[-1.75, 0.38], [1.75, 0.38], [1.82, 0.72], [1.68, 0.92], [0.85, 1.02], [-1.72, 1.04], [-1.8, 0.7]]
+    : [[-2.2, 0.38], [2.2, 0.38], [2.28, 0.7], [2.1, 0.88], [0.95, 1.0], [-1.45, 1.02], [-2.18, 0.96], [-2.26, 0.65]];
+  const glass = hatch
+    ? [[-1.7, 1.02], [0.92, 1.02], [0.3, 1.62], [-1.5, 1.66]]
+    : [[-1.55, 1.0], [1.02, 1.0], [0.3, 1.54], [-0.85, 1.56]];
+  const roof = hatch
+    ? [[-1.55, 1.62], [0.35, 1.6], [0.15, 1.74], [-1.45, 1.77]]
+    : [[-0.95, 1.52], [0.38, 1.5], [0.15, 1.64], [-0.75, 1.66]];
+  b.profile(lower, W, p);
+  b.profile(glass, W - 0.22, m.glass);
+  b.profile(roof, W - 0.18, p);
+  const F = hatch ? 1.8 : 2.26, R = hatch ? -1.8 : -2.25;
+  for (const s of [-1, 1]) {
+    b.box(0.08, 0.62, 0.1, p, s * 0.86, 1.3, hatch ? -0.45 : -0.28);             // centre pillar
+    b.box(0.34, 0.16, 0.2, p, s * 1.12, 1.14, hatch ? 0.75 : 0.85);                // mirrors
+    b.box(0.2, 0.06, 0.08, m.black, s * 0.98, 1.08, hatch ? 0.78 : 0.88);
+    b.box(0.04, 0.05, 0.22, m.chrome, s * 0.97, 0.88, 0.1);                        // door handles
+    b.box(0.05, 0.14, hatch ? 2.1 : 2.6, m.black, s * 0.96, 0.46, 0);              // side skirt
+    b.box(0.46, 0.17, 0.08, m.head, s * 0.64, 0.74, F - 0.01);
+    b.box(0.44, 0.19, 0.08, m.tail, s * 0.66, 0.78, R + 0.01);
+    b.box(0.14, 0.1, 0.09, m.amber, s * 0.88, 0.6, F - 0.01);
+  }
+  b.box(W + 0.02, 0.24, 0.22, m.black, 0, 0.46, F - 0.06);                          // bumpers
+  b.box(W + 0.02, 0.24, 0.22, m.black, 0, 0.46, R + 0.06);
+  b.box(0.7, 0.18, 0.06, m.chrome, 0, 0.72, F);                                      // grille
+  b.box(0.66, 0.05, 0.08, m.black, 0, 0.72, F + 0.005);
+  b.box(0.62, 0.22, 0.02, m.plate, 0, 0.5, F + 0.06);
+  b.box(0.62, 0.22, 0.02, m.plate, 0, 0.72, R - 0.07);
+  b.cyl(0.07, 0.25, m.chrome, -0.55, 0.34, R + 0.05, 'z', 8);                        // exhaust
+}
+
+export function createVehicle(type, color = 0xf0eef5) {
+  const m = materials(), b = builder(), root = new THREE.Group();
+  const wheels = [], steer = [];
+  let cfg;
+  const addWheel = (x, y, z, r, w, front) => {
+    const spin = wheel(r, w), pivot = new THREE.Group();
+    pivot.position.set(x, y, z); pivot.add(spin); root.add(pivot);
+    wheels.push({ spin, r }); if (front) steer.push(pivot);
+  };
+  if (type === 'rickshaw') {
+    const green = gloss(0x158a4c), yellow = gloss(0xf4c430);
+    b.profile([[-1.3, 0.45], [0.55, 0.45], [1.45, 0.62], [1.3, 1.15], [0.6, 1.2], [0.55, 0.7], [-0.6, 0.7], [-0.7, 1.15], [-1.35, 1.15]], 1.5, green);
+    b.profile([[-1.4, 1.95], [0.85, 1.95], [0.6, 2.2], [-1.2, 2.25]], 1.6, yellow);
+    b.box(1.46, 0.85, 0.08, m.black, 0, 1.55, -1.3);
+    b.box(0.5, 0.25, 0.03, m.glass, 0, 1.68, -1.35);
+    for (const s of [-1, 1]) {
+      b.box(0.06, 0.85, 0.06, m.black, s * 0.72, 1.55, 0.7, -0.25);
+      b.box(0.06, 0.8, 0.5, green, s * 0.73, 1.55, -1.05);
+      b.box(0.2, 0.14, 0.06, m.tail, s * 0.55, 0.85, -1.37);
+      b.box(0.1, 0.18, 0.1, m.chrome, s * 0.82, 1.4, 0.9);
+    }
+    b.box(1.3, 0.7, 0.04, m.glass, 0, 1.55, 0.82, -0.25);
+    b.box(1.1, 0.18, 0.5, m.black, 0, 0.98, -0.85);                                 // seat
+    b.cyl(0.17, 0.12, m.head, 0, 1.0, 1.4, 'z');
+    b.box(0.5, 0.18, 0.02, m.plate, 0, 0.62, -1.38);
+    b.cyl(0.03, 0.9, m.chrome, 0, 1.15, 0.65, 'x');                                 // handlebar
+    addWheel(0, 0.34, 1.25, 0.34, 0.18, true);
+    for (const s of [-1, 1]) addWheel(s * 0.76, 0.36, -0.85, 0.36, 0.2);
+    cfg = { max: 19, acc: 8, len: 2.9, rad: 1.0, horn: 640, seat: 'hidden' };
+  } else if (type === 'bike') {
+    const p = gloss(color);
+    b.profile([[-0.2, 0.62], [0.45, 0.62], [0.55, 0.95], [0.15, 1.02], [-0.15, 0.88]], 0.36, p); // tank
+    b.box(0.3, 0.14, 0.75, m.black, 0, 0.9, -0.45);                                  // seat
+    b.box(0.26, 0.3, 0.45, m.chrome, 0, 0.5, 0.05);                                  // engine
+    b.cyl(0.07, 0.95, m.chrome, 0.2, 0.42, -0.45, 'z');                              // silencer
+    b.box(0.2, 0.1, 0.4, p, 0, 0.82, -0.9);
+    for (const s of [-1, 1]) b.box(0.05, 0.85, 0.07, m.chrome, s * 0.11, 0.7, 0.72, -0.42);
+    b.cyl(0.035, 0.7, m.black, 0, 1.18, 0.55, 'x');
+    b.cyl(0.13, 0.14, m.head, 0, 1.0, 0.72, 'z');
+    b.box(0.16, 0.1, 0.06, m.tail, 0, 0.82, -1.11);
+    b.box(0.3, 0.14, 0.02, m.plate, 0, 0.66, -1.12);
+    addWheel(0, 0.36, 0.9, 0.36, 0.14, true);
+    addWheel(0, 0.36, -0.82, 0.36, 0.18);
+    cfg = { max: 34, acc: 17, len: 2.2, rad: 0.55, horn: 520, seat: 'bike' };
+  } else {
+    const hatch = type === 'hatch';
+    carBody(b, type === 'police' ? 0xf4f4f8 : color, hatch);
+    const zf = hatch ? 1.22 : 1.45, zr = hatch ? -1.2 : -1.45;
+    for (const s of [-1, 1]) {
+      addWheel(s * 0.94, 0.37, zf, 0.37, 0.26, true);
+      addWheel(s * 0.94, 0.37, zr, 0.37, 0.26);
+    }
+    cfg = { max: hatch ? 28 : 36, acc: hatch ? 12 : 15, len: hatch ? 3.6 : 4.5, rad: 1.05, horn: 390, seat: 'hidden' };
+  }
+  const body = b.group();
+  root.add(body);
+  let lights = null;
+  if (type === 'police') {
+    const lb = (mat, x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.3), mat); l.position.set(x, 1.75, -0.3); body.add(l); return l; };
+    lights = [lb(m.red, -0.3), lb(m.blue, 0.3)];
+    const label = new THREE.MeshBasicMaterial({ map: canvasTex(256, 48, g => {
+      g.fillStyle = '#14357a'; g.fillRect(0, 0, 256, 48);
+      g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '900 25px system-ui'; g.fillText('ISLAMABAD POLICE', 128, 33, 246);
+    }) });
+    for (const s of [-1, 1]) {
+      const d = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 0.4), label);
+      d.position.set(s * 0.965, 0.7, 0); d.rotation.y = s * Math.PI / 2; body.add(d);
+    }
+    cfg.max = 27;
+  }
+  return { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
+}
+
+export function place(v, x, z, a) {
+  v.group.position.set(x, 0, z); v.a = a; v.group.rotation.y = a; v.v = 0;
+  return v;
+}
+
+export function animateVehicle(v, dt) {
+  for (const w of v.wheels) w.spin.rotation.x += v.v * dt / w.r;
+  for (const s of v.steer) s.rotation.y += (v.turn * 0.45 - s.rotation.y) * Math.min(1, dt * 10);
+  if (v.type === 'bike') v.group.rotation.z = -v.turn * Math.min(Math.abs(v.v) / 30, 1) * 0.35;
+  if (v.lights) {
+    const on = (performance.now() / 180 | 0) % 2 === 0;
+    v.lights[0].visible = v.mode !== 'police' || on; v.lights[1].visible = v.mode !== 'police' || !on;
+  }
+}
+
+// which other vehicle would this one overlap at (x,z)?
+function bump(v, x, z, all) {
+  const fx = Math.sin(v.a), fz = Math.cos(v.a), h = v.len / 2 - v.rad;
+  for (const o of all) {
+    if (o === v) continue;
+    const op = o.group.position;
+    if (Math.abs(op.x - x) > 7 || Math.abs(op.z - z) > 7) continue;
+    const ox = Math.sin(o.a), oz = Math.cos(o.a), oh = o.len / 2 - o.rad;
+    for (const i of [-1, 0, 1]) for (const k of [-1, 0, 1]) {
+      const ax = x + fx * h * i, az = z + fz * h * i, bx = op.x + ox * oh * k, bz = op.z + oz * oh * k;
+      const d = Math.hypot(ax - bx, az - bz);
+      if (d < v.rad + o.rad - 0.1) {
+        const now = Math.hypot(v.group.position.x - op.x, v.group.position.z - op.z);
+        if (Math.hypot(x - op.x, z - op.z) < now) return o;   // moving apart is always allowed
+      }
+    }
+  }
+  return null;
+}
+
+// Shared physics for the player and police. Returns the impact speed (0 = no crash) and what was hit.
+export function drive(v, { gas, brake, hand, steer }, dt, all) {
+  if (gas) v.v += (v.v < 0 ? 30 : v.acc * (1 - Math.max(0, v.v) / v.max * 0.6)) * dt;
+  if (brake) v.v -= (v.v > 0 ? 28 : v.acc * 0.6) * dt;
+  if (!gas && !brake) v.v *= Math.pow(0.65, dt);
+  if (hand) v.v *= Math.pow(0.12, dt);
+  v.v = Math.max(-9, Math.min(v.max, v.v));
+  v.turn += (steer - v.turn) * Math.min(1, dt * 8);
+  const grip = Math.max(-1, Math.min(1, v.v / 7)) * (1 - Math.min(Math.abs(v.v) / v.max, 1) * 0.35);
+  v.a -= v.turn * grip * (hand ? 3 : 1.9) * dt;
+  const p = v.group.position, nx = p.x + Math.sin(v.a) * v.v * dt, nz = p.z + Math.cos(v.a) * v.v * dt;
+  const fx = Math.sin(v.a) * (v.len / 2 - v.rad), fz = Math.cos(v.a) * (v.len / 2 - v.rad);
+  const wall = hits(nx + fx, nz + fz, v.rad) || hits(nx - fx, nz - fz, v.rad) || hits(nx, nz, v.rad) ||
+    (v.mode !== 'police' && Math.abs(nx) < 1.2 + v.rad * 0.5 && Math.abs(p.x) >= 1.2 + v.rad * 0.5 && !HZ.some(h => Math.abs(nz - h) < 14)); // road divider
+  const other = bump(v, nx, nz, all);
+  let impact = 0;
+  if (wall || other) {
+    impact = Math.abs(v.v);
+    v.v *= -0.25;
+  } else { p.x = nx; p.z = nz; }
+  v.group.rotation.y = v.a;
+  return { impact, other };
+}
+
+// ---- traffic: left-hand driving, stops at red lights and behind obstacles ----
+export function trafficLanes() {
+  const lanes = [];
+  for (const off of [4.6, 10.4]) lanes.push({ axis: 'z', at: -off, dir: -1 }, { axis: 'z', at: off, dir: 1 });
+  for (const x of [-120, 120]) lanes.push({ axis: 'z', at: x - 3.4, dir: -1 }, { axis: 'z', at: x + 3.4, dir: 1 });
+  for (const z of HZ) lanes.push({ axis: 'x', at: z - 3.4, dir: 1 }, { axis: 'x', at: z + 3.4, dir: -1 });
+  return lanes;
+}
+export function setLane(v, lane, along) {
+  const a = lane.axis === 'z' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+  place(v, lane.axis === 'z' ? lane.at : along, lane.axis === 'z' ? along : lane.at, a);
+  v.lane = lane; v.mode = 'traffic'; v.v = 9; v.wait = 0;
+}
+export function updateTraffic(v, dt, obstacles) {
+  const p = v.group.position, L = v.lane, along = L.axis === 'z' ? p.z : p.x;
+  const fx = Math.sin(v.a), fz = Math.cos(v.a);
+  let want = 10;
+  // red light: stop before the crossing
+  const green = signals.phase === (L.axis === 'z' ? 'ns' : 'ew');
+  if (!green) {
+    for (const c of L.axis === 'z' ? HZ : VX) {
+      const gap = (c - along) * L.dir - (L.axis === 'z' ? 13 : halfW(c) + 6);
+      if (gap > 0 && gap < 9) want = Math.min(want, Math.max(0, gap - 1.5));
+    }
+  }
+  let blocked = false;
+  for (const q of obstacles) {
+    if (q === p) continue;
+    const dx = q.x - p.x, dz = q.z - p.z, f = dx * fx + dz * fz;
+    if (f > 0 && f < v.len / 2 + 6 && Math.abs(dx * fz - dz * fx) < 2) { blocked = true; break; }
+  }
+  v.wait = blocked ? v.wait + dt : 0;
+  if (blocked && v.wait < 7) want = 0;          // after 7 s edge through, so traffic never deadlocks
+  v.v += Math.max(-20 * dt, Math.min(6 * dt, want - v.v));
+  let next = along + L.dir * v.v * dt;
+  if (next > 255) next = -255; if (next < -255) next = 255;
+  if (L.axis === 'z') p.z = next; else p.x = next;
+}
