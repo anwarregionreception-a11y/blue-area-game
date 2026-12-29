@@ -17,9 +17,10 @@ It is an original game. It uses no Rockstar or GTA names, art or assets.
 
 ## Features
 - Blue Area showcase environment plus a build-time OpenStreetMap extract for Islamabad Capital Territory roads and building footprints
-- Chai dhaba, Centaurus towers, Faisal Mosque, Margalla Hills, sunset sky and shadows
+- Chai dhaba, Centaurus, Faisal Mosque, Daman-e-Koh, Bhara Kahu, Margalla Hills, sunset sky and shadows
 - Sedan, hatchback, rickshaw, motorcycle and police car with rolling and steering wheels; number plate ICT-786
-- Left-hand traffic that stops at red lights, pedestrians, wanted stars and police chase
+- Left-hand traffic on OSM road segments, showcase traffic signals, pedestrians, wanted stars and police chase
+- First-person cockpit and third-person driving cameras
 - Missions: chai delivery, car delivery, timed Centaurus run
 - 30 FPS cap, pixel ratio at most 1.5, shadows switch off automatically on slow phones
 
@@ -35,10 +36,14 @@ It is an original game. It uses no Rockstar or GTA names, art or assets.
 `.github/workflows/build-apk.yml` wraps the game with Capacitor and publishes a debug-signed APK to Releases.
 Three.js and the generated Islamabad OSM map are stored in the APK, so gameplay is offline. A debug APK is for testing, not for the Play Store.
 
-## OpenStreetMap attribution\n\nMap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map extract is generated during the Android build from the Islamabad Capital Territory administrative relation.\n\n## OpenStreetMap attribution\n\nMap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map extract is generated during the Android build from the Islamabad Capital Territory administrative relation.\n\n## Known limitations
-- OSM roads and building footprints are rendered as a city-scale base; traffic AI still uses the existing Blue Area showcase lanes and does not yet route across the full ICT road graph.
-- Vehicles and people are low-poly, not photorealistic.
-- Police navigation is simple and can get stuck on corners.
-- Tested in a desktop-emulated phone browser, not yet on a physical Android phone.
+## OpenStreetMap attribution
 
-The OSM collision layer uses a spatial grid so nearby building checks stay bounded on mobile devices.
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The offline extract uses the Islamabad Capital Territory administrative boundary (OSM relation 358002).
+
+## Known limitations
+- Ambient traffic follows short OSM road segments but does not yet route junction-to-junction across the entire ICT road graph.
+- Buildings and vehicles are stylized low-poly approximations, not photorealistic models of every real structure or Pakistani vehicle.
+- Police navigation is simple and can get stuck on corners.
+- The APK build has passed, but the game still needs testing on a physical Android phone.
+
+The OSM collision layer uses a spatial grid, and road geometry is batched by map chunk to reduce mobile rendering and collision costs.
