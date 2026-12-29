@@ -22,7 +22,14 @@ jobs:
         run: |
           node --check scripts/fetch-islamabad-osm.mjs
           for file in js/*.js; do node --check "$file"; done
+      - name: Cache Islamabad OSM extract
+        id: osm-map-cache
+        uses: actions/cache@v4
+        with:
+          path: assets/data/islamabad-map.json
+          key: islamabad-ict-osm-v1
       - name: Fetch Islamabad OpenStreetMap data
+        if: steps.osm-map-cache.outputs.cache-hit != 'true'
         run: node scripts/fetch-islamabad-osm.mjs
       - name: Create Android project
         run: |
