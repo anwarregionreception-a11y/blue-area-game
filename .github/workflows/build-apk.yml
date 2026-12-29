@@ -18,6 +18,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Validate JavaScript
+        run: |
+          node --check scripts/fetch-islamabad-osm.mjs
+          for file in js/*.js; do node --check "$file"; done
+      - name: Fetch Islamabad OpenStreetMap data
+        run: node scripts/fetch-islamabad-osm.mjs
       - name: Create Android project
         run: |
           mkdir -p app/www
