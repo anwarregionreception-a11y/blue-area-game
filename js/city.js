@@ -413,18 +413,38 @@ async function loadIslamabadOsm(M, onProgress) {
     const roadMat = M.road;
     let roadSegments = 0;
     const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
+    const roadChunks = new Map();
     for (const way of data.roads || []) {
       if (!Array.isArray(way.c) || way.c.length < 2) continue;
       osmRoads.push(way);
-      const width = widths[way.t] || 0.55;
+      const width = widths[way.t] || 5;
       for (let i = 1; i < way.c.length; i++) {
         const a = way.c[i - 1], b = way.c[i];
         const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
         if (len < 2 || len > 1800) continue;
-        const geo = new THREE.PlaneGeometry(width, len).rotateX(-Math.PI / 2).rotateY(Math.atan2(dx, dz));
-        add(geo, roadMat, (a[0] + b[0]) / 2, 0.055, (a[1] + b[1]) / 2);
+        const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        const ix = Math.floor(mx / 130), iz = Math.floor(mz / 130), key = ix + ':' + iz;
+        if (!roadChunks.has(key)) roadChunks.set(key, { x: (ix + 0.5) * 130, z: (iz + 0.5) * 130, positions: [], uvs: [] });
+        const chunk = roadChunks.get(key);
+        const nx = -dz / len * width / 2, nz = dx / len * width / 2, v = len / 10;
+        const points = [
+          [a[0] + nx, a[1] + nz, 0, 0], [a[0] - nx, a[1] - nz, 1, 0],
+          [b[0] - nx, b[1] - nz, 1, v], [a[0] + nx, a[1] + nz, 0, 0],
+          [b[0] - nx, b[1] - nz, 1, v], [b[0] + nx, b[1] + nz, 0, v]
+        ];
+        for (const p of points) {
+          chunk.positions.push(p[0] - chunk.x, 0.055, p[1] - chunk.z);
+          chunk.uvs.push(p[2], p[3]);
+        }
         roadSegments++;
       }
+    }
+    for (const chunk of roadChunks.values()) {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(chunk.positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(chunk.uvs, 2));
+      geo.computeVertexNormals();
+      add(geo, roadMat, chunk.x, 0, chunk.z);
     }
     let buildingCount = 0;
     const buildingMat = M.facades[3];

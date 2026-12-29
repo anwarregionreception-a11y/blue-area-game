@@ -33,6 +33,18 @@ export function drawMap(canvas, s, full) {
   g.translate(W / 2, W / 2); g.scale(k, k);
   if (!full) g.translate(-s.x, -s.z);
   g.drawImage(base, -LIMIT, -LIMIT, LIMIT * 2, LIMIT * 2);
+  if (!full && osmRoads.length) {
+    const range = W / (2 * k) + 60;
+    const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
+    g.lineCap = 'round'; g.strokeStyle = '#e1dce8';
+    for (const way of osmRoads) {
+      if (!way.c.some(p => Math.abs(p[0] - s.x) < range && Math.abs(p[1] - s.z) < range)) continue;
+      g.lineWidth = widths[way.t] || 5;
+      g.beginPath();
+      way.c.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+      g.stroke();
+    }
+  }
   for (const c of s.police) dot(g, c.group.position.x, c.group.position.z, full ? 6 : 4, performance.now() % 400 < 200 ? '#ff3344' : '#3377ff');
   if (s.target) {
     let { x, z } = s.target;
