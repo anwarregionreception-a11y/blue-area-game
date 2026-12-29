@@ -308,7 +308,7 @@ function streetFurniture(M) {
 
 function landmarks(M) {
   // Centaurus: three tapered towers over a shopping podium
-  const cx = -63, cz = -218;
+  const cx = -666, cz = -99; // OSM-aligned Centaurus Mall coordinates
   box(76, 10, 34, M.shop, cx, 5, cz, true, 9);
   box(78, 0.8, 36, M.curb, cx, 10.3, cz);
   [[-24, 62], [0, 74], [24, 62]].forEach(([dx, h]) => {
@@ -321,7 +321,7 @@ function landmarks(M) {
   sign('THE CENTAURUS', '#4fd8ff', 34, cx, 16, cz + 18.3, 0);
   solid(cx, cz, 76, 34);
   // Faisal Mosque: folded tent roof and four slim minarets, beyond the city
-  const mx = 95, mz = -330, white = paint(0xf6f1fa);
+  const mx = -1844, mz = -2527, white = paint(0xf6f1fa); // Faisal Mosque OSM-aligned
   box(120, 3, 90, paint(0xd8d0e0), mx, 1.5, mz);
   add(new THREE.ConeGeometry(38, 36, 4, 1), white, mx, 21, mz, Math.PI / 4, true);
   for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(14, 26, 3, 1), white, mx + Math.cos(k * Math.PI / 2) * 22, 16, mz + Math.sin(k * Math.PI / 2) * 22, -k * Math.PI / 2);
@@ -332,7 +332,7 @@ function landmarks(M) {
   // Margalla Hills: two ridges
   const hill = (color, z, hmin, hmax, step, r) => {
     const m = lambert({ color, flatShading: true });
-    for (let x = -700; x <= 700; x += step) {
+    for (let x = -9000; x <= 9000; x += step) {
       const h = hmin + rnd() * (hmax - hmin);
       add(new THREE.ConeGeometry(r + rnd() * 30, h, 7, 2), m, x + rnd() * 30, h / 2 - 4, z - rnd() * 45, rnd() * 3);
     }

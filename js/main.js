@@ -80,7 +80,7 @@ const mission = { i: 0, step: 0, time: 0, car: null };
 const MISSIONS = [
   { name: 'CHAI DELIVERY', reward: 1000, steps: [{ x: -15, z: 30, text: 'Chai Dhaba se parcel uthayein' }, { x: 15, z: -40, text: 'Jinnah Avenue par parcel dein' }] },
   { name: 'CAR DELIVERY', reward: 2500, steal: true, steps: [{ x: -28, z: -30, text: 'Parking se pink marker wali gaari lein', get: true }, { x: 127, z: 120, text: 'Gaari sahi salamat garage pohanchayein' }] },
-  { name: 'CENTAURUS RUSH', reward: 3000, limit: 75, steps: [{ x: -63, z: -188, text: 'Waqt khatam hone se pehle Centaurus' }] },
+  { name: 'CENTAURUS RUSH', reward: 3000, limit: 150, steps: [{ x: -666, z: -99, text: 'Waqt khatam hone se pehle Centaurus pohanchein' }] },
 ];
 const current = () => MISSIONS[mission.i % MISSIONS.length];
 function startMission() {
