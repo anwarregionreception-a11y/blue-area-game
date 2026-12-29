@@ -414,6 +414,7 @@ async function loadIslamabadOsm(M, onProgress) {
     let roadSegments = 0;
     const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
     const roadChunks = new Map();
+    const renderRoadRadius = 6000; // Build the nearby road area first; keep the full OSM graph for later streaming.
     for (const way of data.roads || []) {
       if (!Array.isArray(way.c) || way.c.length < 2) continue;
       osmRoads.push(way);
@@ -423,6 +424,7 @@ async function loadIslamabadOsm(M, onProgress) {
         const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
         if (len < 2 || len > 1800) continue;
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
+        if (mx * mx + mz * mz > renderRoadRadius * renderRoadRadius) continue;
         const ix = Math.floor(mx / 130), iz = Math.floor(mz / 130), key = ix + ':' + iz;
         if (!roadChunks.has(key)) roadChunks.set(key, { x: (ix + 0.5) * 130, z: (iz + 0.5) * 130, positions: [], uvs: [] });
         const chunk = roadChunks.get(key);
@@ -449,8 +451,17 @@ async function loadIslamabadOsm(M, onProgress) {
     }
     let buildingCount = 0;
     const buildingMat = M.facades[3];
-    for (const way of data.buildings || []) {
-      if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 18000) continue;
+    // Extruding every ICT footprint at startup overwhelms mid-range Android WebViews.
+    // Render a bounded starter district; the full OSM data remains bundled for chunk streaming.
+    const starterBuildings = (data.buildings || []).filter(way => {
+      if (!Array.isArray(way.c) || way.c.length < 4) return false;
+      let x = 0, z = 0;
+      for (const p of way.c) { x += p[0]; z += p[1]; }
+      x /= way.c.length; z /= way.c.length;
+      return x * x + z * z <= 2200 * 2200;
+    }).slice(0, 1400);
+    for (const way of starterBuildings) {
+      if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 1400) continue;
       const pts = way.c;
       const shape = new THREE.Shape();
       const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length;
@@ -468,7 +479,7 @@ async function loadIslamabadOsm(M, onProgress) {
       if ((x1 - x0) * (z1 - z0) < 250000) registerSolid({ x0, x1, z0, z1 });
       buildingCount++;
     }
-    console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source });
+    console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source, note: 'starter district only' });
     onProgress(0.92);
   } catch (error) {
     console.warn('Islamabad OSM map unavailable; showing local showcase map.', error);
