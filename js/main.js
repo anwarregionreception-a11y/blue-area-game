@@ -450,6 +450,10 @@ async function init() {
 }
 
 init().catch(err => {
-  console.error(err);
-  $('play').textContent = 'Load error: page dobara kholein';
+  console.error('Game startup failed:', err);
+  const play = $('play');
+  play.disabled = true;
+  play.textContent = 'LOAD FAILED — CLOSE & REOPEN';
+  const bar = $('bar').firstElementChild;
+  if (bar) bar.style.background = '#ff4d67';
 });
