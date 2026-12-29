@@ -410,7 +410,7 @@ async function loadIslamabadOsm(M, onProgress) {
       add(geo, buildingMat, 0, 0, 0, 0, true);
       const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-      if ((x1 - x0) * (z1 - z0) < 900) solids.push({ x0, x1, z0, z1 });
+      if ((x1 - x0) * (z1 - z0) < 900) registerSolid({ x0, x1, z0, z1 });
       buildingCount++;
     }
     console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source });

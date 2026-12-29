@@ -1,6 +1,6 @@
 // Game setup, main loop, vehicles in and out, police, missions and camera.
 import * as THREE from 'three';
-import { buildCity, updateSignals, hits, solids, LIMIT, VX, HZ } from './city.js';
+import { buildCity, updateSignals, hits, nearbySolids, LIMIT, VX, HZ } from './city.js';
 import { createVehicle, place, animateVehicle, drive, trafficLanes, setLane, updateTraffic } from './car.js';
 import { createPerson, animatePerson, sitOnBike, standUp, createPedestrians, updatePedestrians } from './player.js';
 import { input, initControls, releaseAll } from './controls.js';
