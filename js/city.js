@@ -427,10 +427,11 @@ async function loadIslamabadOsm(M, onProgress) {
         if (!roadChunks.has(key)) roadChunks.set(key, { x: (ix + 0.5) * 130, z: (iz + 0.5) * 130, positions: [], uvs: [] });
         const chunk = roadChunks.get(key);
         const nx = -dz / len * width / 2, nz = dx / len * width / 2, v = len / 10;
+        // Counter-clockwise from above so road faces point upward.
         const points = [
-          [a[0] + nx, a[1] + nz, 0, 0], [a[0] - nx, a[1] - nz, 1, 0],
-          [b[0] - nx, b[1] - nz, 1, v], [a[0] + nx, a[1] + nz, 0, 0],
-          [b[0] - nx, b[1] - nz, 1, v], [b[0] + nx, b[1] + nz, 0, v]
+          [a[0] + nx, a[1] + nz, 0, 0], [b[0] - nx, b[1] - nz, 1, v],
+          [a[0] - nx, a[1] - nz, 1, 0], [a[0] + nx, a[1] + nz, 0, 0],
+          [b[0] + nx, b[1] + nz, 0, v], [b[0] - nx, b[1] - nz, 1, v]
         ];
         for (const p of points) {
           chunk.positions.push(p[0] - chunk.x, 0.055, p[1] - chunk.z);
