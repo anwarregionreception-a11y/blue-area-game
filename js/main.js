@@ -347,10 +347,10 @@ function updateCamera(dt) {
   }
   let dist = car ? 8.5 + Math.abs(car.v) * 0.08 : 5.5;
   const cp = Math.cos(pitch);
-  while (dist > 2 && solids.some(s => {
+  while (dist > 2 && (() => {
     const x = p.x + Math.sin(yaw) * dist * cp, z = p.z + Math.cos(yaw) * dist * cp;
-    return x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 - 0.5 && z < s.z1 + 0.5;
-  })) dist -= 0.5;
+    return [...nearbySolids(x, z, 1)].some(s => x > s.x0 - 0.5 && x < s.x1 + 0.5 && z > s.z0 - 0.5 && z < s.z1 + 0.5);
+  })()) dist -= 0.5;
   camera.position.set(p.x + Math.sin(yaw) * dist * cp, p.y + (car ? 2.1 : 2) + Math.sin(pitch) * dist, p.z + Math.cos(yaw) * dist * cp);
   aim.set(p.x, p.y + (car ? 1.6 : 1.7), p.z);
   camera.lookAt(aim);

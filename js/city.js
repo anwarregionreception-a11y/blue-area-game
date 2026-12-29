@@ -9,14 +9,33 @@ export const HZ = [-180, -60, 60, 180];    // east-west roads (z)
 export const LIMIT = 2400; // Full ICT play area; coordinates are projected from OSM.
 export const halfW = x => (x === 0 ? 14 : 7);
 export const solids = [];                  // {x0,x1,z0,z1}
+const solidGrid = new Map(), SOLID_CELL = 100;
+export function registerSolid(s) {
+  solids.push(s);
+  for (let x = Math.floor(s.x0 / SOLID_CELL); x <= Math.floor(s.x1 / SOLID_CELL); x++) {
+    for (let z = Math.floor(s.z0 / SOLID_CELL); z <= Math.floor(s.z1 / SOLID_CELL); z++) {
+      const key = x + ':' + z;
+      if (!solidGrid.has(key)) solidGrid.set(key, []);
+      solidGrid.get(key).push(s);
+    }
+  }
+  return s;
+}
+export function nearbySolids(x, z, r = 1) {
+  const found = new Set();
+  for (let ix = Math.floor((x-r)/SOLID_CELL); ix <= Math.floor((x+r)/SOLID_CELL); ix++)
+    for (let iz = Math.floor((z-r)/SOLID_CELL); iz <= Math.floor((z+r)/SOLID_CELL); iz++)
+      for (const s of solidGrid.get(ix + ':' + iz) || []) found.add(s);
+  return found;
+}
 export const signals = { ns: null, ew: null, phase: 'ns', t: 0 };
 
 let seed = 20;
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 const pick = a => a[(rnd() * a.length) | 0];
-const solid = (x, z, w, d) => solids.push({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
+const solid = (x, z, w, d) => registerSolid({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
 export const hits = (x, z, r) => Math.abs(x) > LIMIT || Math.abs(z) > LIMIT ||
-  solids.some(s => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r);
+  [...nearbySolids(x, z, r)].some(s => x > s.x0 - r && x < s.x1 + r && z > s.z0 - r && z < s.z1 + r);
 
 export function canvasTex(w, h, draw, repeat) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -37,7 +56,8 @@ const basic = o => new THREE.MeshBasicMaterial(o);
 const colorCache = {};
 export const paint = c => colorCache[c] || (colorCache[c] = lambert({ color: c }));
 
-export const osmRoads = [];\nconst buckets = new Map();
+export const osmRoads = [];
+const buckets = new Map();
 function add(geo, material, x, y, z, ry = 0, cast = false) {
   if (ry) geo.rotateY(ry);
   geo.translate(x, y, z);
