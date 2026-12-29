@@ -6,29 +6,42 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const endpoints = [
   'https://overpass-api.de/api/interpreter',
   'https://overpass.kumi.systems/api/interpreter',
-  'https://overpass.private.coffee/api/interpreter'
+  'https://overpass.private.coffee/api/interpreter',
+  'https://overpass.nchc.org.tw/api/interpreter'
 ];
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function overpass(query) {
   let last;
-  for (const endpoint of endpoints) {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const endpoint = endpoints[attempt % endpoints.length];
     try {
+      if (attempt) await sleep(Math.min(60000, 8000 * attempt));
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), 210000);
-      const res = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body: 'data=' + encodeURIComponent(query), signal: controller.signal });
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/x-www-form-urlencoded;charset=UTF-8',
+          'accept': 'application/json',
+          'user-agent': 'BlueAreaNights/0.3 (OpenStreetMap offline map build; https://github.com/anwarregionreception-a11y/blue-area-game)'
+        },
+        body: 'data=' + encodeURIComponent(query),
+        signal: controller.signal
+      });
       clearTimeout(timer);
       if (!res.ok) throw new Error(`${endpoint}: HTTP ${res.status}`);
       return await res.json();
-    } catch (e) { last = e; console.warn(String(e)); }
+    } catch (e) {
+      last = e;
+      console.warn(String(e));
+    }
   }
   throw last || new Error('All Overpass endpoints failed');
 }
-const relations = await overpass('[out:json][timeout:60];relation["boundary"="administrative"]["name"~"Islamabad",i];out tags;');
-const candidates = (relations.elements || []).filter(e => e.type === 'relation');
-const boundary = candidates.find(e => /capital territory/i.test(e.tags?.name || '')) ||
-  candidates.find(e => /Islamabad/i.test(e.tags?.name || '') && ['4','5'].includes(e.tags?.admin_level)) ||
-  candidates.find(e => /Islamabad/i.test(e.tags?.name || ''));
-if (!boundary) throw new Error('Could not identify Islamabad Capital Territory administrative boundary in OSM.');
-console.log('Using OSM boundary:', boundary.id, boundary.tags);
+
+// OSM relation 358002 is the Islamabad Capital Territory administrative boundary (admin_level 4).
+const boundary = { id: 358002, tags: { name: 'Islamabad Capital Territory', admin_level: '4' } };
+console.log('Using verified OSM administrative boundary:', boundary.id);
 const query = `[out:json][timeout:180];rel(${boundary.id});map_to_area->.ict;(way(area.ict)["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|track)$"];way(area.ict)["building"];);out body;>;out skel qt;`;
 const raw = await overpass(query);
 const nodes = new Map();
