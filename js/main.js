@@ -37,7 +37,7 @@ resize();
 
 const state = { cash: 0, health: 100, stars: 0, minutes: 18 * 60 + 45, paused: true, calm: 0, crashCool: 0, busted: 0 };
 const vehicles = [], police = [];
-let traffic = [], peds = [], city, hero, car = null, vy = 0, yaw = 0, pitch = 0.2;
+let traffic = [], peds = [], city, hero, car = null, vy = 0, yaw = 0, pitch = 0.2, cockpit = false;
 
 const addVehicle = v => { vehicles.push(v); scene.add(v.group); return v; };
 
@@ -211,6 +211,7 @@ function enterCar() {
   const k = police.indexOf(v);
   if (k >= 0) { police.splice(k, 1); crime(2, 'Police ki gaari churayi!'); } else if (i >= 0) crime(1, 'Gaari cheen li!');
   car = v; v.mode = 'player'; v.turn = 0; vy = 0;
+  cockpit = false; $('cameraMode').textContent = '3RD';
   if (v.seat === 'bike') { sitOnBike(hero); v.group.add(hero.group); hero.group.position.set(0, -0.05, -0.3); hero.group.rotation.set(0, 0, 0); }
   else hero.group.visible = false;
   setButtons();
@@ -229,7 +230,7 @@ function leaveCar(force) {
   hero.group.rotation.set(0, car.a, 0);
   hero.group.visible = true;
   car.v = 0; car.turn = 0; car.mode = 'parked'; car.group.rotation.z = 0;
-  car = null;
+  car = null; cockpit = false; $('cameraMode').textContent = '3RD';
   horn(false);
   setButtons();
 }
@@ -333,6 +334,17 @@ function updateCamera(dt) {
     const d = car.a + Math.PI - yaw;
     yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 3);
   }
+  if (cockpit && car) {
+    const forward = new THREE.Vector3(Math.sin(car.a), 0, Math.cos(car.a));
+    const right = new THREE.Vector3(forward.z, 0, -forward.x);
+    camera.position.copy(p).addScaledVector(forward, 0.48).addScaledVector(right, 0.0);
+    camera.position.y += 1.32;
+    aim.copy(camera.position).addScaledVector(forward, 28).add(new THREE.Vector3(0, 1.0, 0));
+    camera.lookAt(aim);
+    sun.position.copy(p).add(SUN); sun.target.position.copy(p);
+    city.dome.position.set(camera.position.x, 0, camera.position.z);
+    return;
+  }
   let dist = car ? 8.5 + Math.abs(car.v) * 0.08 : 5.5;
   const cp = Math.cos(pitch);
   while (dist > 2 && solids.some(s => {
@@ -402,6 +414,10 @@ async function init() {
   initControls(k => {
     if (state.paused) return;
     if (k === 'enter') car ? leaveCar() : enterCar();
+    else if (k === 'camera') {
+      if (!car) { cockpit = false; toast('Cockpit view ke liye gaari mein baithain'); }
+      else { cockpit = !cockpit; $('cameraMode').textContent = cockpit ? '1ST' : '3RD'; toast(cockpit ? 'First-person cockpit' : 'Third-person camera'); }
+    }
     else if (k === 'jump' && !car && hero.group.position.y <= 0) vy = 6.5;
     else if (k === 'horn') horn(true);
     else if (k === 'pause') pause('paused');
