@@ -492,7 +492,11 @@ export async function buildCity(scene, onProgress) {
   roads(M); onProgress(0.2);
   buildings(M); onProgress(0.4);
   streetFurniture(M); landmarks(M); onProgress(0.6);
-  await models(scene, p => onProgress(0.6 + p * 0.2));\n  await loadIslamabadOsm(M, onProgress);
+  await models(scene, p => onProgress(0.6 + p * 0.2));
+  // Defer the large OSM JSON parse and geometry generation so Android WebView
+  // can reach the playable screen without processing the full city at boot.
+  console.info('Base city ready; Islamabad OSM streaming is deferred.');
+  onProgress(0.92);
   for (const { material, cast, list } of buckets.values()) {
     const geo = mergeGeometries(list);
     if (!geo) continue;
