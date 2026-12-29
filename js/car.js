@@ -159,6 +159,23 @@ export function createVehicle(type, color = 0xf0eef5) {
   }
   const body = b.group();
   root.add(body);
+  // Right-hand steering cockpit for Pakistan's left-side traffic.
+  if (type !== 'bike' && type !== 'rickshaw') {
+    const dashMat = new THREE.MeshPhongMaterial({ color: 0x171923, shininess: 24 });
+    const dash = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.2, 0.62), dashMat);
+    dash.position.set(0, 0.98, 1.02); body.add(dash);
+    const cluster = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.14), m.black);
+    cluster.position.set(0.12, 1.13, 0.76); body.add(cluster);
+    const wheelMat = new THREE.MeshPhongMaterial({ color: 0x111216, shininess: 50 });
+    const steering = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.035, 8, 24), wheelMat);
+    steering.position.set(0.56, 1.24, 0.69); body.add(steering);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.12, 10), m.chrome);
+    hub.rotation.x = Math.PI / 2; hub.position.set(0.56, 1.24, 0.69); body.add(hub);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.42, 8), m.black);
+    column.rotation.x = Math.PI / 2; column.position.set(0.56, 1.12, 0.88); body.add(column);
+    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.08), m.black);
+    mirror.position.set(0, 1.67, -0.02); body.add(mirror);
+  }
   let lights = null;
   if (type === 'police') {
     const lb = (mat, x) => { const l = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.16, 0.3), mat); l.position.set(x, 1.75, -0.3); body.add(l); return l; };
