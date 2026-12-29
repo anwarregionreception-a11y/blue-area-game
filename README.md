@@ -1,6 +1,6 @@
 # Blue Area Nights
 
-An open-world 3D driving game for Android Chrome (landscape), set in a stylised Blue Area, Islamabad.
+An open-world 3D driving game for Android Chrome (landscape), expanding from Blue Area into Islamabad Capital Territory using OpenStreetMap road and building-footprint data.
 It is an original game. It uses no Rockstar or GTA names, art or assets.
 
 **Android APK:** open **Releases** in this repository and download `BlueAreaNights.apk`. Every push to `main` builds a new one.
@@ -16,7 +16,7 @@ It is an original game. It uses no Rockstar or GTA names, art or assets.
 | MAP / II | Full map / pause |
 
 ## Features
-- Jinnah Avenue, Blue Area plazas with sign boards, footpaths, divider, zebra crossings, street lights, traffic signals, trees
+- Blue Area showcase environment plus a build-time OpenStreetMap extract for Islamabad Capital Territory roads and building footprints
 - Chai dhaba, Centaurus towers, Faisal Mosque, Margalla Hills, sunset sky and shadows
 - Sedan, hatchback, rickshaw, motorcycle and police car with rolling and steering wheels; number plate ICT-786
 - Left-hand traffic that stops at red lights, pedestrians, wanted stars and police chase
@@ -35,8 +35,8 @@ It is an original game. It uses no Rockstar or GTA names, art or assets.
 `.github/workflows/build-apk.yml` wraps the game with Capacitor and publishes a debug-signed APK to Releases.
 Three.js is stored in `vendor/`, so the game runs offline. A debug APK is for testing, not for the Play Store.
 
-## Known limitations
-- Traffic drives straight along its road; it does not turn at crossings.
+## OpenStreetMap attribution\n\nMap data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map extract is generated during the Android build from the Islamabad Capital Territory administrative relation.\n\n## Known limitations
+- OSM roads and building footprints are rendered as a city-scale base; traffic AI still uses the existing Blue Area showcase lanes and does not yet route across the full ICT road graph.
 - Vehicles and people are low-poly, not photorealistic.
 - Police navigation is simple and can get stuck on corners.
 - Tested in a desktop-emulated phone browser, not yet on a physical Android phone.

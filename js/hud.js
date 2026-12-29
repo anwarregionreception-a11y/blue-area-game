@@ -1,8 +1,8 @@
 // HUD text, minimap and full map.
-import { VX, HZ, halfW, solids } from './city.js';
+import { VX, HZ, halfW, solids, LIMIT, osmRoads } from './city.js';
 const $ = id => document.getElementById(id);
 let toastTimer = 0, base = null;
-const BASE = 1040, SCALE = 2;          // pre-drawn map covers -260..260 at 2 px per metre
+const BASE = 2048, SCALE = BASE / (LIMIT * 2);
 
 function drawBase() {
   base = document.createElement('canvas'); base.width = base.height = BASE;
@@ -29,10 +29,10 @@ export function drawMap(canvas, s, full) {
   if (!base) drawBase();
   const g = canvas.getContext('2d'), W = canvas.width;
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#14082a'; g.fillRect(0, 0, W, W);
-  const k = full ? W / 520 : 1.5;                 // pixels per metre
+  const k = full ? W / (LIMIT * 2) : 1.5;                 // pixels per metre
   g.translate(W / 2, W / 2); g.scale(k, k);
   if (!full) g.translate(-s.x, -s.z);
-  g.drawImage(base, -260, -260, 520, 520);
+  g.drawImage(base, -LIMIT, -LIMIT, LIMIT * 2, LIMIT * 2);
   for (const c of s.police) dot(g, c.group.position.x, c.group.position.z, full ? 6 : 4, performance.now() % 400 < 200 ? '#ff3344' : '#3377ff');
   if (s.target) {
     let { x, z } = s.target;

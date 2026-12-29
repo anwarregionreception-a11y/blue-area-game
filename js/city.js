@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const VX = [-120, 0, 120];          // north-south roads (x). 0 is Jinnah Avenue
 export const HZ = [-180, -60, 60, 180];    // east-west roads (z)
-export const LIMIT = 250;
+export const LIMIT = 2400; // Full ICT play area; coordinates are projected from OSM.
 export const halfW = x => (x === 0 ? 14 : 7);
 export const solids = [];                  // {x0,x1,z0,z1}
 export const signals = { ns: null, ew: null, phase: 'ns', t: 0 };
@@ -37,7 +37,7 @@ const basic = o => new THREE.MeshBasicMaterial(o);
 const colorCache = {};
 export const paint = c => colorCache[c] || (colorCache[c] = lambert({ color: c }));
 
-const buckets = new Map();
+export const osmRoads = [];\nconst buckets = new Map();
 function add(geo, material, x, y, z, ry = 0, cast = false) {
   if (ry) geo.rotateY(ry);
   geo.translate(x, y, z);
@@ -133,7 +133,7 @@ function roads(M) {
     for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * w / tile, u.getY(i) * d / tile);
     add(g, m, x, y, z);
   };
-  const L = LIMIT * 2 + 20;
+  const L = 520; // Keep the original Blue Area showcase roads local; OSM supplies the wider network.
   for (const x of VX) slab(halfW(x) * 2, L, M.road, x, 0, 0.02, 10);
   for (const z of HZ) slab(L, 14, M.road, 0, z, 0.03, 10);
   const nearH = (v, pad) => HZ.some(z => Math.abs(v - z) < pad);
@@ -372,12 +372,61 @@ async function models(scene, onProgress) {
   });
 }
 
+
+async function loadIslamabadOsm(M, onProgress) {
+  try {
+    const response = await fetch('assets/data/islamabad-map.json');
+    if (!response.ok) throw new Error('Islamabad OSM map asset missing');
+    const data = await response.json();
+    const roadMat = M.road;
+    let roadSegments = 0;
+    const widths = { motorway: 2.8, trunk: 2.3, primary: 1.8, secondary: 1.35, tertiary: 1.05, residential: 0.78, unclassified: 0.7, service: 0.52, living_street: 0.55, track: 0.5 };
+    for (const way of data.roads || []) {
+      if (!Array.isArray(way.c) || way.c.length < 2) continue;
+      osmRoads.push(way);
+      const width = widths[way.t] || 0.55;
+      for (let i = 1; i < way.c.length; i++) {
+        const a = way.c[i - 1], b = way.c[i];
+        const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
+        if (len < 0.25 || len > 180) continue;
+        const geo = new THREE.PlaneGeometry(width, len).rotateX(-Math.PI / 2).rotateY(Math.atan2(dx, dz));
+        add(geo, roadMat, (a[0] + b[0]) / 2, 0.055, (a[1] + b[1]) / 2);
+        roadSegments++;
+      }
+    }
+    let buildingCount = 0;
+    const buildingMat = M.facades[3];
+    for (const way of data.buildings || []) {
+      if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 18000) continue;
+      const pts = way.c;
+      const shape = new THREE.Shape();
+      shape.moveTo(pts[0][0], -pts[0][1]);
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      shape.closePath();
+      const levels = Math.max(1, Math.min(18, Number(way.l) || 2));
+      const height = Math.max(0.35, Math.min(8, levels * 3 * 0.07));
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+      geo.rotateX(-Math.PI / 2);
+      add(geo, buildingMat, 0, 0, 0, 0, true);
+      const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+      if ((x1 - x0) * (z1 - z0) < 900) solids.push({ x0, x1, z0, z1 });
+      buildingCount++;
+    }
+    console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source });
+    onProgress(0.92);
+  } catch (error) {
+    console.warn('Islamabad OSM map unavailable; showing local showcase map.', error);
+    onProgress(0.92);
+  }
+}
+
 export async function buildCity(scene, onProgress) {
   const M = makeMaterials();
   roads(M); onProgress(0.2);
   buildings(M); onProgress(0.4);
   streetFurniture(M); landmarks(M); onProgress(0.6);
-  await models(scene, p => onProgress(0.6 + p * 0.35));
+  await models(scene, p => onProgress(0.6 + p * 0.2));\n  await loadIslamabadOsm(M, onProgress);
   for (const { material, cast, list } of buckets.values()) {
     const geo = mergeGeometries(list);
     if (!geo) continue;
