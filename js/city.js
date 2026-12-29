@@ -337,8 +337,20 @@ function landmarks(M) {
       add(new THREE.ConeGeometry(r + rnd() * 30, h, 7, 2), m, x + rnd() * 30, h / 2 - 4, z - rnd() * 45, rnd() * 3);
     }
   };
-  hill(0x3c6150, -470, 45, 90, 58, 75);
-  hill(0x55548a, -600, 100, 175, 85, 125);
+  hill(0x3c6150, -4800, 120, 260, 650, 320);
+  hill(0x55548a, -6200, 200, 420, 900, 480);
+  // Daman-e-Koh lookout, aligned to its Margalla Hills location.
+  const dkx = -120, dkz = -3600;
+  box(64, 0.8, 38, M.walk, dkx, 0.4, dkz);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) cyl(0.35, 0.35, 4, 8, M.metal, dkx + sx * 28, 2.4, dkz + sz * 15);
+  box(58, 0.22, 0.25, M.metal, dkx, 3.6, dkz - 15);
+  sign('DAMAN-E-KOH', '#ffffff', 22, dkx, 6, dkz + 19, 0, '#17633f');
+  // Bhara Kahu gateway marker inside Islamabad Capital Territory.
+  const bkx = 11740, bkz = -3520;
+  box(34, 0.45, 3, M.curb, bkx, 0.25, bkz);
+  for (const sx of [-1, 1]) box(1.2, 7, 1.2, M.curb, bkx + sx * 15, 3.5, bkz);
+  box(32, 1.2, 1.2, M.leaf, bkx, 7.3, bkz);
+  sign('BHARA KAHU', '#ffffff', 20, bkx, 9, bkz + 1, 0, '#17633f');
 }
 
 function sky(scene) {
