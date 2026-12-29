@@ -1,5 +1,5 @@
 // Fetch and compact OpenStreetMap roads/building footprints for Islamabad Capital Territory.
-// Projection origin is Blue Area; 1 projected game unit = 1/0.07 metres.
+// Projection origin is Blue Area; 1 projected game unit = 1 metre.
 // OSM data is © OpenStreetMap contributors, ODbL 1.0.
 import { mkdir, writeFile } from 'node:fs/promises';
 
@@ -33,7 +33,7 @@ const query = `[out:json][timeout:180];rel(${boundary.id});map_to_area->.ict;(wa
 const raw = await overpass(query);
 const nodes = new Map();
 for (const e of raw.elements || []) if (e.type === 'node') nodes.set(e.id, [e.lon, e.lat]);
-const originLon = 73.057, originLat = 33.707, cosLat = Math.cos(originLat * Math.PI / 180), scale = 0.07;
+const originLon = 73.057, originLat = 33.707, cosLat = Math.cos(originLat * Math.PI / 180), scale = 1.0;
 const project = ([lon, lat]) => [
   Math.round((lon - originLon) * 111320 * cosLat * scale * 10) / 10,
   Math.round(-(lat - originLat) * 111320 * scale * 10) / 10

@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const VX = [-120, 0, 120];          // north-south roads (x). 0 is Jinnah Avenue
 export const HZ = [-180, -60, 60, 180];    // east-west roads (z)
-export const LIMIT = 2400; // Full ICT play area; coordinates are projected from OSM.
+export const LIMIT = 35000; // Full ICT play area; coordinates are projected from OSM.
 export const halfW = x => (x === 0 ? 14 : 7);
 export const solids = [];                  // {x0,x1,z0,z1}
 const solidGrid = new Map(), SOLID_CELL = 100;
@@ -400,7 +400,7 @@ async function loadIslamabadOsm(M, onProgress) {
     const data = await response.json();
     const roadMat = M.road;
     let roadSegments = 0;
-    const widths = { motorway: 2.8, trunk: 2.3, primary: 1.8, secondary: 1.35, tertiary: 1.05, residential: 0.78, unclassified: 0.7, service: 0.52, living_street: 0.55, track: 0.5 };
+    const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
     for (const way of data.roads || []) {
       if (!Array.isArray(way.c) || way.c.length < 2) continue;
       osmRoads.push(way);
@@ -408,7 +408,7 @@ async function loadIslamabadOsm(M, onProgress) {
       for (let i = 1; i < way.c.length; i++) {
         const a = way.c[i - 1], b = way.c[i];
         const dx = b[0] - a[0], dz = b[1] - a[1], len = Math.hypot(dx, dz);
-        if (len < 0.25 || len > 180) continue;
+        if (len < 2 || len > 1800) continue;
         const geo = new THREE.PlaneGeometry(width, len).rotateX(-Math.PI / 2).rotateY(Math.atan2(dx, dz));
         add(geo, roadMat, (a[0] + b[0]) / 2, 0.055, (a[1] + b[1]) / 2);
         roadSegments++;
@@ -420,17 +420,19 @@ async function loadIslamabadOsm(M, onProgress) {
       if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 18000) continue;
       const pts = way.c;
       const shape = new THREE.Shape();
-      shape.moveTo(pts[0][0], -pts[0][1]);
-      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0], -pts[i][1]);
+      const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length;
+      const cz = pts.reduce((sum, p) => sum + p[1], 0) / pts.length;
+      shape.moveTo(pts[0][0] - cx, -(pts[0][1] - cz));
+      for (let i = 1; i < pts.length; i++) shape.lineTo(pts[i][0] - cx, -(pts[i][1] - cz));
       shape.closePath();
       const levels = Math.max(1, Math.min(18, Number(way.l) || 2));
-      const height = Math.max(0.35, Math.min(8, levels * 3 * 0.07));
+      const height = Math.max(3, Math.min(54, levels * 3));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
-      add(geo, buildingMat, 0, 0, 0, 0, true);
+      add(geo, buildingMat, cx, 0, cz, 0, true);
       const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
       const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-      if ((x1 - x0) * (z1 - z0) < 900) registerSolid({ x0, x1, z0, z1 });
+      if ((x1 - x0) * (z1 - z0) < 250000) registerSolid({ x0, x1, z0, z1 });
       buildingCount++;
     }
     console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source });

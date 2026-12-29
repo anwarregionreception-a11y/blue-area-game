@@ -1,7 +1,7 @@
 // Procedural vehicles (sedan, hatchback, police, rickshaw, motorcycle), driving physics and traffic AI.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, paint, hits, halfW, signals, HZ, VX } from './city.js';
+import { canvasTex, paint, hits, halfW, signals, HZ, VX, osmRoads } from './city.js';
 
 const basic = c => new THREE.MeshBasicMaterial({ color: c });
 let M;
@@ -238,25 +238,69 @@ export function drive(v, { gas, brake, hand, steer }, dt, all) {
 // ---- traffic: left-hand driving, stops at red lights and behind obstacles ----
 export function trafficLanes() {
   const lanes = [];
+  if (osmRoads.length) {
+    for (const way of osmRoads) {
+      if (!['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified'].includes(way.t)) continue;
+      for (let i = 1; i < way.c.length; i++) {
+        const a = way.c[i - 1], b = way.c[i];
+        const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
+        if (length < 22 || length > 500) continue;
+        const ux = dx / length, uz = dz / length;
+        for (const dir of [1, -1]) {
+          const sx = dir > 0 ? a[0] : b[0], sz = dir > 0 ? a[1] : b[1];
+          const ex = dir > 0 ? b[0] : a[0], ez = dir > 0 ? b[1] : a[1];
+          const vx = dir * ux, vz = dir * uz;
+          const ox = -vz * 1.7, oz = vx * 1.7;
+          lanes.push({ axis: 'osm', a: { x: sx + ox, z: sz + oz }, b: { x: ex + ox, z: ez + oz }, length, heading: Math.atan2(vx, vz) });
+        }
+      }
+    }
+    if (lanes.length) return lanes;
+  }
   for (const off of [4.6, 10.4]) lanes.push({ axis: 'z', at: -off, dir: -1 }, { axis: 'z', at: off, dir: 1 });
   for (const x of [-120, 120]) lanes.push({ axis: 'z', at: x - 3.4, dir: -1 }, { axis: 'z', at: x + 3.4, dir: 1 });
   for (const z of HZ) lanes.push({ axis: 'x', at: z - 3.4, dir: 1 }, { axis: 'x', at: z + 3.4, dir: -1 });
   return lanes;
 }
 export function setLane(v, lane, along) {
-  const a = lane.axis === 'z' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
-  place(v, lane.axis === 'z' ? lane.at : along, lane.axis === 'z' ? along : lane.at, a);
+  if (lane.axis === 'osm') {
+    const t = 0.08 + (Math.abs(along) % 1000) / 1000 * 0.78;
+    v.laneT = t;
+    place(v, lane.a.x + (lane.b.x - lane.a.x) * t, lane.a.z + (lane.b.z - lane.a.z) * t, lane.heading);
+  } else {
+    const a = lane.axis === 'z' ? (lane.dir > 0 ? 0 : Math.PI) : (lane.dir > 0 ? Math.PI / 2 : -Math.PI / 2);
+    place(v, lane.axis === 'z' ? lane.at : along, lane.axis === 'z' ? along : lane.at, a);
+  }
   v.lane = lane; v.mode = 'traffic'; v.v = 9; v.wait = 0;
 }
 export function updateTraffic(v, dt, obstacles) {
-  const p = v.group.position, L = v.lane, along = L.axis === 'z' ? p.z : p.x;
+  const p = v.group.position, L = v.lane;
+  if (L.axis === 'osm') {
+    const ux = Math.sin(L.heading), uz = Math.cos(L.heading);
+    let want = 10;
+    for (const q of obstacles) {
+      if (q === p) continue;
+      const dx = q.x - p.x, dz = q.z - p.z;
+      const ahead = dx * ux + dz * uz, side = Math.abs(dx * uz - dz * ux);
+      if (ahead > 0 && ahead < 12 && side < 2.8) want = Math.min(want, Math.max(0, (ahead - 4.5) * 1.4));
+    }
+    v.wait = want < 1 ? v.wait + dt : 0;
+    v.v += Math.max(-20 * dt, Math.min(6 * dt, want - v.v));
+    let t = v.laneT + v.v * dt / L.length;
+    if (t > 0.96) t = 0.04;
+    v.laneT = t;
+    p.x = L.a.x + (L.b.x - L.a.x) * t;
+    p.z = L.a.z + (L.b.z - L.a.z) * t;
+    v.a = L.heading; v.group.rotation.y = v.a;
+    return;
+  }
+  const along = L.axis === 'z' ? p.z : p.x;
   const fx = Math.sin(v.a), fz = Math.cos(v.a);
   let want = 10;
-  // red light: stop before the crossing
   const green = signals.phase === (L.axis === 'z' ? 'ns' : 'ew');
   if (!green) {
-    for (const c of L.axis === 'z' ? HZ : VX) {
-      const gap = (c - along) * L.dir - (L.axis === 'z' ? 13 : halfW(c) + 6);
+    for (const cross of L.axis === 'z' ? HZ : VX) {
+      const gap = (cross - along) * L.dir - (L.axis === 'z' ? 13 : halfW(cross) + 6);
       if (gap > 0 && gap < 9) want = Math.min(want, Math.max(0, gap - 1.5));
     }
   }
@@ -267,7 +311,7 @@ export function updateTraffic(v, dt, obstacles) {
     if (f > 0 && f < v.len / 2 + 6 && Math.abs(dx * fz - dz * fx) < 2) { blocked = true; break; }
   }
   v.wait = blocked ? v.wait + dt : 0;
-  if (blocked && v.wait < 7) want = 0;          // after 7 s edge through, so traffic never deadlocks
+  if (blocked && v.wait < 7) want = 0;
   v.v += Math.max(-20 * dt, Math.min(6 * dt, want - v.v));
   let next = along + L.dir * v.v * dt;
   if (next > 255) next = -255; if (next < -255) next = 255;
