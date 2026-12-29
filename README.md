@@ -40,3 +40,5 @@ Three.js is stored in `vendor/`, so the game runs offline. A debug APK is for te
 - Vehicles and people are low-poly, not photorealistic.
 - Police navigation is simple and can get stuck on corners.
 - Tested in a desktop-emulated phone browser, not yet on a physical Android phone.
+
+Map data is refreshed from OpenStreetMap when a new APK is built by GitHub Actions.
