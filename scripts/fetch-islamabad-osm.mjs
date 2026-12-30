@@ -42,7 +42,7 @@ async function overpass(query) {
 // OSM relation 358002 is the Islamabad Capital Territory administrative boundary (admin_level 4).
 const boundary = { id: 358002, tags: { name: 'Islamabad Capital Territory', admin_level: '4' } };
 console.log('Using verified OSM administrative boundary:', boundary.id);
-const query = `[out:json][timeout:180];rel(${boundary.id});map_to_area->.ict;(way(area.ict)["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|track)$"];way(area.ict)["building"];node(area.ict)["place"~"^(city|town|suburb|neighbourhood|village|locality)$"];);out body;>;out skel qt;`;
+const query = `[out:json][timeout:180];rel(${boundary.id});map_to_area->.ict;(way(area.ict)["highway"~"^(motorway|trunk|primary|secondary|tertiary|residential|unclassified|service|living_street|track)$"];way(area.ict)["building"];node(area.ict)["place"~"^(city|town|suburb|neighbourhood|village|locality)$"];node(area.ict)["tourism"~"^(attraction|museum|viewpoint)$"]["name"];node(area.ict)["historic"]["name"];node(area.ict)["amenity"="place_of_worship"]["name"];);out body;>;out skel qt;`;
 const raw = await overpass(query);
 const nodes = new Map();
 for (const e of raw.elements || []) if (e.type === 'node') nodes.set(e.id, [e.lon, e.lat]);
@@ -51,12 +51,14 @@ const project = ([lon, lat]) => [
   Math.round((lon - originLon) * 111320 * cosLat * scale * 10) / 10,
   Math.round(-(lat - originLat) * 111320 * scale * 10) / 10
 ];
-const roads = [], buildings = [], places = [];
+const roads = [], buildings = [], places = [], landmarks = [];
 for (const e of raw.elements || []) {
-  if (e.type === 'node' && e.tags?.place && e.tags?.name && nodes.has(e.id)) {
+  if (e.type === 'node' && e.tags?.name && nodes.has(e.id)) {
     const [x,z] = project(nodes.get(e.id));
-    places.push({ name: e.tags.name, type: e.tags.place, x, z });
-    continue;
+    if (e.tags.place) places.push({ name: e.tags.name, type: e.tags.place, x, z });
+    if (e.tags.tourism || e.tags.historic || e.tags.amenity === 'place_of_worship')
+      landmarks.push({ name: e.tags.name, type: e.tags.tourism || e.tags.historic || e.tags.amenity, x, z });
+    if (e.tags.place || e.tags.tourism || e.tags.historic || e.tags.amenity === 'place_of_worship') continue;
   }
   if (e.type !== 'way' || !Array.isArray(e.nodes)) continue;
   const c = e.nodes.map(id => nodes.get(id)).filter(Boolean).map(project);
@@ -67,7 +69,7 @@ for (const e of raw.elements || []) {
   }
 }
 if (roads.length < 100 || buildings.length < 100) throw new Error(`OSM extract looks incomplete: ${roads.length} roads, ${buildings.length} buildings`);
-const output = { source: 'OpenStreetMap', license: 'ODbL-1.0', attribution: '© OpenStreetMap contributors', boundary: { id: boundary.id, name: boundary.tags.name, admin_level: boundary.tags.admin_level }, projection: { origin: [originLon, originLat], scale }, roads, buildings, places };
+const output = { source: 'OpenStreetMap', license: 'ODbL-1.0', attribution: '© OpenStreetMap contributors', boundary: { id: boundary.id, name: boundary.tags.name, admin_level: boundary.tags.admin_level }, projection: { origin: [originLon, originLat], scale }, roads, buildings, places, landmarks };
 await mkdir('assets/data', { recursive: true });
 await writeFile('assets/data/islamabad-map.json', JSON.stringify(output));
 console.log(`Saved Islamabad OSM extract: ${roads.length} roads, ${buildings.length} buildings`);
