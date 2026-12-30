@@ -42,6 +42,33 @@ function attachRealisticSedan(v, body) {
     v.realisticModel = model;
   }).catch(error => console.warn('CC0 sedan model unavailable; detailed procedural sedan fallback active.', error));
 }
+
+const importedVehiclePromises = new Map();
+const importedVehicleUrls = {
+  rickshaw: 'https://mint.gg/free-3d-models/download/auto-rickshaw.glb',
+  bike: 'https://mint.gg/free-3d-models/download/naked-street-motorcycle.glb'
+};
+function attachImportedVehicle(v, body) {
+  const url = importedVehicleUrls[v.type];
+  if (!url) return;
+  if (!importedVehiclePromises.has(v.type)) importedVehiclePromises.set(v.type, vehicleLoader.loadAsync(url));
+  importedVehiclePromises.get(v.type).then(gltf => {
+    if (v.disposed) return;
+    const model = gltf.scene.clone(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const length = Math.max(0.1, bounds.max.z - bounds.min.z);
+    const targetLength = v.type === 'rickshaw' ? 2.9 : 2.2;
+    const scale = targetLength / length;
+    model.scale.setScalar(scale);
+    model.position.set(0, -bounds.min.y * scale, 0);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    if (body.children[0]) body.children[0].visible = false;
+    for (const w of v.wheels) w.spin.visible = false;
+    v.group.add(model);
+    v.realisticModel = model;
+  }).catch(error => console.warn('CC0 imported ' + v.type + ' unavailable; procedural fallback active.', error));
+}
+
 const gloss = c => paints[c] || (paints[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.32 }));
 
 // collect parts per material, then merge: a detailed vehicle costs only a few draw calls
@@ -264,6 +291,7 @@ export function createVehicle(type, color = 0xf0eef5) {
   }
   const vehicle = { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
   if (type === 'sedan') attachRealisticSedan(vehicle, body);
+  if (type === 'rickshaw' || type === 'bike') attachImportedVehicle(vehicle, body);
   return vehicle;
 }
 
