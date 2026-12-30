@@ -497,9 +497,14 @@ async function loadIslamabadOsm(M, onProgress) {
       add(geo, roadMat, chunk.x, 0, chunk.z);
     }
     let buildingCount = 0;
-    const buildingMat = M.facades[3];
-    // Extruding every ICT footprint at startup overwhelms mid-range Android WebViews.
-    // Render all available ICT footprints; work is yielded in small batches for Android WebView.
+    const facadeGlass = new THREE.MeshStandardMaterial({ color: 0x344e63, metalness: 0.42, roughness: 0.24 });
+    const facadeFrame = new THREE.MeshStandardMaterial({ color: 0xb8b5ad, metalness: 0.28, roughness: 0.68 });
+    const roofMat = new THREE.MeshStandardMaterial({ color: 0x777b7d, roughness: 0.88 });
+    const buildingMats = M.facades;
+    let detailedFacadeCount = 0;
+    // Extruded footprints remain lightweight across the full ICT. Close to the player,
+    // add real depth: inset-looking glazing, concrete mullions, parapets and rooftop plant.
+    // Detail is deliberately capped so mid-range Android WebViews stay responsive.
     const starterBuildings = (data.buildings || []).filter(way => {
       if (!Array.isArray(way.c) || way.c.length < 4) return false;
       let x = 0, z = 0;
@@ -521,8 +526,49 @@ async function loadIslamabadOsm(M, onProgress) {
       const height = Math.max(3, Math.min(54, levels * 3));
       const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
       geo.rotateX(-Math.PI / 2);
-      add(geo, buildingMat, cx, 0, cz, 0, true);
+      const facade = buildingMats[(Math.abs(Math.floor(cx / 17) + Math.floor(cz / 19)) + levels) % buildingMats.length];
+      add(geo, facade, cx, 0, cz, 0, true);
       const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
+      const bw = Math.max(...xs) - Math.min(...xs), bd = Math.max(...zs) - Math.min(...zs);
+      const nearShowcase = Math.hypot(cx, cz) < 1450;
+      if (nearShowcase && detailedFacadeCount < 850 && bw > 9 && bd > 9 && height > 8 && bw < 95 && bd < 95) {
+        detailedFacadeCount++;
+        const floors = Math.max(2, Math.min(14, Math.floor(height / 3.2)));
+        const floorHeight = height / (floors + 0.35);
+        const windowH = Math.min(1.65, floorHeight * 0.52);
+        const windowW = Math.min(2.15, Math.max(0.9, Math.min(bw, bd) / 5));
+        const frontCount = Math.max(2, Math.min(9, Math.floor(bw / 4.8)));
+        const sideCount = Math.max(2, Math.min(8, Math.floor(bd / 4.8)));
+        const x0 = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const z0 = (Math.min(...zs) + Math.max(...zs)) / 2;
+        for (let floor = 0; floor < floors; floor++) {
+          const wy = 1.65 + floor * floorHeight;
+          for (let col = 0; col < frontCount; col++) {
+            const wx = x0 - bw * 0.38 + col * (bw * 0.76 / Math.max(1, frontCount - 1));
+            for (const side of [-1, 1]) {
+              const wz = z0 + side * (bd * 0.5 + 0.035);
+              box(windowW, windowH, 0.07, facadeGlass, wx, wy, wz, true);
+              box(0.075, windowH + 0.12, 0.09, facadeFrame, wx - windowW / 2, wy, wz + side * 0.035);
+              box(0.075, windowH + 0.12, 0.09, facadeFrame, wx + windowW / 2, wy, wz + side * 0.035);
+            }
+          }
+          for (let col = 0; col < sideCount; col++) {
+            const wz = z0 - bd * 0.38 + col * (bd * 0.76 / Math.max(1, sideCount - 1));
+            for (const side of [-1, 1]) {
+              const wx = x0 + side * (bw * 0.5 + 0.035);
+              box(0.07, windowH, windowW, facadeGlass, wx, wy, wz, true);
+              box(0.09, windowH + 0.12, 0.075, facadeFrame, wx + side * 0.035, wy, wz - windowW / 2);
+              box(0.09, windowH + 0.12, 0.075, facadeFrame, wx + side * 0.035, wy, wz + windowW / 2);
+            }
+          }
+        }
+        box(bw + 0.35, 0.35, bd + 0.35, roofMat, x0, height + 0.17, z0, true);
+        const units = Math.max(1, Math.min(3, Math.floor(Math.min(bw, bd) / 13)));
+        for (let unit = 0; unit < units; unit++) {
+          const ux = x0 + (unit - (units - 1) / 2) * Math.min(5, bw * 0.22);
+          box(2.2, 1.1, 1.8, roofMat, ux, height + 0.9, z0, true);
+        }
+      }
       const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
       if ((x1 - x0) * (z1 - z0) < 250000) registerSolid({ x0, x1, z0, z1 });
       buildingCount++;
