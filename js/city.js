@@ -451,8 +451,10 @@ async function loadIslamabadOsm(M, onProgress) {
     const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
     const roadChunks = new Map();
     const renderRoadRadius = 6000; // Build the nearby road area first; keep the full OSM graph for later streaming.
+    let processedRoadWays = 0;
     for (const way of data.roads || []) {
       if (!Array.isArray(way.c) || way.c.length < 2) continue;
+      if (++processedRoadWays % 350 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       osmRoads.push(way);
       const width = widths[way.t] || 5;
       for (let i = 1; i < way.c.length; i++) {
@@ -498,6 +500,7 @@ async function loadIslamabadOsm(M, onProgress) {
     }).slice(0, 1400);
     for (const way of starterBuildings) {
       if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 1400) continue;
+      if (buildingCount > 0 && buildingCount % 100 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       const pts = way.c;
       const shape = new THREE.Shape();
       const cx = pts.reduce((sum, p) => sum + p[0], 0) / pts.length;
@@ -552,7 +555,27 @@ export async function buildCity(scene, onProgress) {
   const pg = new THREE.BufferGeometry();
   pg.setAttribute('position', new THREE.Float32BufferAttribute(glowPoints, 3));
   scene.add(new THREE.Points(pg, new THREE.PointsMaterial({ map: glowTex, size: 5.5, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })));
-  return { dome: sky(scene) };
+  let osmStarted = false;
+  return {
+    dome: sky(scene),
+    streamOsm: async () => {
+      if (osmStarted) return;
+      osmStarted = true;
+      await loadIslamabadOsm(M, () => {});
+      // Flush newly generated OSM geometry into renderable meshes after the
+      // incremental build has yielded between road and building batches.
+      for (const { material, cast, list } of buckets.values()) {
+        const geo = mergeGeometries(list);
+        if (!geo) continue;
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.castShadow = cast; mesh.receiveShadow = !material.isMeshBasicMaterial;
+        mesh.matrixAutoUpdate = false;
+        scene.add(mesh);
+        list.forEach(g => g.dispose());
+      }
+      buckets.clear();
+    },
+  };
 }
 
 export function updateSignals(dt) {
