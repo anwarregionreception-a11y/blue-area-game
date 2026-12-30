@@ -1,5 +1,5 @@
 // HUD text, minimap and full map.
-import { VX, HZ, halfW, solids, LIMIT, osmRoads, osmPlaces } from './city.js';
+import { VX, HZ, halfW, solids, LIMIT, osmRoads, osmPlaces, osmLandmarks } from './city.js';
 const $ = id => document.getElementById(id);
 let toastTimer = 0, base = null;
 const BASE = 2048, SCALE = BASE / (LIMIT * 2);
@@ -60,7 +60,7 @@ export function drawMap(canvas, s, full) {
       g.strokeText(t, x, z); g.fillText(t, x, z);
     }
     g.font = `600 ${Math.max(8, 10 / k)}px system-ui`;
-    for (const place of osmPlaces) {
+    for (const place of [...osmPlaces, ...osmLandmarks]) {
       if (!place.name || Math.hypot(place.x, place.z) > LIMIT) continue;
       g.strokeText(place.name.toUpperCase(), place.x, place.z);
       g.fillText(place.name.toUpperCase(), place.x, place.z);
