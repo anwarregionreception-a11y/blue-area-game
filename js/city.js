@@ -396,11 +396,16 @@ function sky(scene) {
     vertexShader: 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
     fragmentShader: `varying vec3 p;
       void main(){ vec3 d = normalize(p); float h = max(d.y, 0.0);
-        vec3 c = mix(vec3(1.0,0.55,0.34), vec3(0.93,0.27,0.52), smoothstep(0.0,0.14,h));
-        c = mix(c, vec3(0.33,0.18,0.55), smoothstep(0.14,0.38,h));
-        c = mix(c, vec3(0.05,0.08,0.28), smoothstep(0.38,0.8,h));
-        float sun = dot(d, normalize(vec3(-0.75,0.16,-0.65)));
-        c += vec3(1.0,0.75,0.4) * (smoothstep(0.9975,0.9985,sun) + 0.35*pow(max(sun,0.0),24.0));
+        vec3 c = mix(vec3(0.012,0.035,0.075), vec3(0.018,0.075,0.145), smoothstep(0.0,0.55,h));
+        c = mix(c, vec3(0.035,0.12,0.22), smoothstep(0.55,1.0,h));
+        float horizon = exp(-abs(d.y) * 13.0);
+        c += vec3(0.025,0.055,0.085) * horizon;
+        float moon = smoothstep(0.9990,0.9997,dot(d,normalize(vec3(-0.72,0.42,-0.55))));
+        c += vec3(0.72,0.82,1.0) * moon * 1.8;
+        vec3 cell = floor(p * 0.72);
+        float starHash = fract(sin(dot(cell,vec3(127.1,311.7,74.7))) * 43758.5453);
+        float stars = step(0.9972,starHash) * smoothstep(0.12,0.48,d.y);
+        c += vec3(0.55,0.72,1.0) * stars * (0.45 + 0.55 * starHash);
         gl_FragColor = vec4(c,1.0); }`,
   });
   const dome = new THREE.Mesh(g, m); dome.renderOrder = -1;
