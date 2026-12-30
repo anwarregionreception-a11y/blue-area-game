@@ -1,5 +1,5 @@
 // HUD text, minimap and full map.
-import { VX, HZ, halfW, solids, LIMIT, osmRoads } from './city.js';
+import { VX, HZ, halfW, solids, LIMIT, osmRoads, osmPlaces } from './city.js';
 const $ = id => document.getElementById(id);
 let toastTimer = 0, base = null;
 const BASE = 2048, SCALE = BASE / (LIMIT * 2);
@@ -58,6 +58,12 @@ export function drawMap(canvas, s, full) {
     g.font = `bold ${12 / k}px system-ui`; g.textAlign = 'center'; g.lineWidth = 3 / k; g.strokeStyle = '#14082a'; g.fillStyle = '#fff';
     for (const [t, x, z] of [['CENTAURUS', -666, -99], ['CHAI DHABA', -30, 40], ['FAISAL MASJID', -1844, -2527], ['MARGALLA HILLS', -3500, -4900], ['DAMAN-E-KOH', -120, -3600], ['BHARA KAHU', 11740, -3520], ['JINNAH AVENUE', 0, 215], ['BLUE AREA', 60, 0]]) {
       g.strokeText(t, x, z); g.fillText(t, x, z);
+    }
+    g.font = `600 ${Math.max(8, 10 / k)}px system-ui`;
+    for (const place of osmPlaces) {
+      if (!place.name || Math.hypot(place.x, place.z) > LIMIT) continue;
+      g.strokeText(place.name.toUpperCase(), place.x, place.z);
+      g.fillText(place.name.toUpperCase(), place.x, place.z);
     }
   }
   arrow(g, s.x, s.z, s.a, '#4fd8ff', full ? 10 / k : 7);
