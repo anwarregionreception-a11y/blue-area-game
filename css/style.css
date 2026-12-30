@@ -87,3 +87,28 @@ li span{color:#ffe29a}
 #mapcredit{color:#d4eaff}
 #rotate{background:#061426}
 #rotate div{color:#d9ad4c}
+
+
+/* Reference-led cinematic main menu: keep the live Three.js world visible behind the UI. */
+#start{align-items:stretch;justify-content:space-between;text-align:left;padding:clamp(18px,4vw,48px);gap:0;overflow:hidden;
+ background:linear-gradient(90deg,rgba(2,10,24,.94) 0%,rgba(3,17,37,.78) 42%,rgba(3,17,37,.18) 100%),linear-gradient(0deg,rgba(1,8,20,.82),transparent 55%);}
+#start:before{inset:12px;border:1px solid rgba(220,184,100,.48);border-radius:18px}
+.menu-top,.menu-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b9d5ec;font-size:9px;letter-spacing:1.7px;font-weight:800}
+.menu-kicker{color:#e6c77c}.menu-status{border:1px solid #8db8d866;border-radius:20px;padding:8px 12px;background:#061a31aa}
+.menu-status i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#8de0ad;box-shadow:0 0 10px #8de0ad;margin-right:7px}
+.menu-brand{display:flex;align-items:center;gap:16px;margin-top:auto;margin-bottom:auto}
+.brand-mark{width:clamp(48px,7vw,76px);height:clamp(48px,7vw,76px);display:grid;place-items:center;border:1px solid #e2c47b;border-radius:18px;color:#f4d58c;font-size:24px;font-weight:950;background:linear-gradient(145deg,#1a4d75dd,#07182ddd);box-shadow:0 0 34px #49a9ed44,inset 0 1px #fff5}
+.menu-brand h1{font-size:clamp(32px,6vw,64px);line-height:.9;letter-spacing:2px}
+.menu-brand h1 em{color:#e8bd62}
+.menu-brand p{margin-top:12px;font-size:10px;letter-spacing:2.3px;color:#b7d2e9}
+.menu-bottom{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;max-width:1000px;margin-bottom:24px}
+.menu-copy{max-width:390px}.menu-eyebrow{font-size:9px;letter-spacing:2px;color:#e6c77c;font-weight:900}
+.menu-copy h2{font-size:clamp(22px,4vw,40px);line-height:1.04;margin:8px 0;color:#f5f8ff;text-shadow:0 3px 20px #000}
+.menu-copy p{max-width:330px;color:#c1d5e7;font-size:12px;line-height:1.6;font-weight:500}
+.menu-actions{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+#play{min-width:210px;height:52px;font-size:14px;letter-spacing:1.4px}
+.menu-hint{font-size:8px;letter-spacing:1px;color:#c0d8ec}.menu-hint b{color:#e8bd62;padding:0 4px}
+.menu-footer{border-top:1px solid #b7d7ef33;padding-top:12px;color:#91acc4;font-size:8px}
+#bar{position:absolute;left:clamp(18px,4vw,48px);right:clamp(18px,4vw,48px);bottom:0;width:auto;height:2px;border:0;border-radius:0;background:#fff2}
+#bar i{background:linear-gradient(90deg,#238ed5,#f0cb78);box-shadow:0 0 12px #5abaff}
+@media(max-width:560px){#start{padding:18px}.menu-top{font-size:7px}.menu-status{padding:6px 8px}.menu-brand{gap:10px}.menu-bottom{align-items:flex-start;flex-direction:column;gap:12px}.menu-copy p{font-size:10px}.menu-actions{width:100%}#play{width:100%;min-width:0;height:44px}.menu-footer{font-size:6px;letter-spacing:.8px}}
