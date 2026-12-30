@@ -14,8 +14,8 @@ function materials() {
     g.fillStyle = '#111'; g.textAlign = 'center'; g.font = '900 26px system-ui'; g.fillText('ICT-786', 64, 40);
   });
   return (M = {
-    glass: new THREE.MeshPhongMaterial({ color: 0x1c2c48, shininess: 120, specular: 0xff99bb }),
-    black: paint(0x17161d), chrome: new THREE.MeshPhongMaterial({ color: 0xb9bccb, shininess: 90 }),
+    glass: new THREE.MeshStandardMaterial({ color: 0x172b3d, metalness: 0.34, roughness: 0.16 }),
+    black: new THREE.MeshStandardMaterial({ color: 0x101318, roughness: 0.62 }), chrome: new THREE.MeshStandardMaterial({ color: 0xb9c2ca, metalness: 0.88, roughness: 0.22 }),
     head: basic(0xfff3c4), tail: basic(0xff2733), amber: basic(0xffa21f),
     plate: new THREE.MeshBasicMaterial({ map: plate }), red: basic(0xff2030), blue: basic(0x2060ff),
   });
@@ -69,7 +69,7 @@ function attachImportedVehicle(v, body) {
   }).catch(error => console.warn('CC0 imported ' + v.type + ' unavailable; procedural fallback active.', error));
 }
 
-const gloss = c => paints[c] || (paints[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.32 }));
+const gloss = c => paints[c] || (paints[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.22, metalness: 0.48 }));
 
 // collect parts per material, then merge: a detailed vehicle costs only a few draw calls
 function builder() {
