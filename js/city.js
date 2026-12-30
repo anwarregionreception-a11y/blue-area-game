@@ -203,6 +203,42 @@ function plaza(M, x, z, w, d, h, face, name, color) {
   // ground floor shops, upper floors, parapet and rooftop details
   box(w - 0.6, 4, d - 0.6, M.shop, x, 2, z, false, 4.6);
   box(w, h - 4.4, d, fm, x, 4.4 + (h - 4.4) / 2, z, true, 12.8);
+  // Architectural facade pass: recessed glazing, concrete mullions, balcony slabs,
+  // roof parapets and AC/service details replace the plain low-poly wall faces.
+  const floors = Math.max(2, Math.floor((h - 4) / 3.25));
+  const bays = Math.max(2, Math.floor(d / 4.2));
+  const glass = lambert({ color: 0x66859b, emissive: 0x172b3b, emissiveIntensity: 0.18 });
+  const frame = paint(0xd8d3c8), balcony = paint(0x9a9a96), shadowGlass = paint(0x263e50);
+  for (let f = 0; f < floors; f++) {
+    const fy = 6.0 + f * ((h - 7) / floors);
+    for (let b = 0; b < bays; b++) {
+      const pz = z - d / 2 + (b + 0.5) * d / bays;
+      const ww = Math.min(2.15, d / bays * 0.66), wh = Math.min(1.65, (h - 7) / floors * 0.55);
+      // Main street-facing glazed window and inset dark reveal.
+      box(0.09, wh + 0.24, ww + 0.24, frame, x + face * (w / 2 + 0.055), fy, pz, true);
+      box(0.055, wh, ww, glass, x + face * (w / 2 + 0.11), fy, pz);
+      box(0.045, wh, 0.055, frame, x + face * (w / 2 + 0.145), fy, pz);
+      box(0.06, 0.055, ww, frame, x + face * (w / 2 + 0.145), fy, pz);
+      // A narrow balcony on alternating bays adds real facade depth.
+      if ((b + f) % 2 === 0 && h > 17) {
+        box(0.72, 0.12, ww + 0.45, balcony, x + face * (w / 2 + 0.42), fy - wh * 0.62, pz, true);
+        box(0.55, 0.65, 0.07, frame, x + face * (w / 2 + 0.78), fy - wh * 0.25, pz - ww * 0.48);
+        box(0.55, 0.65, 0.07, frame, x + face * (w / 2 + 0.78), fy - wh * 0.25, pz + ww * 0.48);
+        box(0.055, 0.07, ww, frame, x + face * (w / 2 + 0.78), fy + wh * 0.08, pz);
+      }
+    }
+  }
+  // Visible side-wall windows and vertical expansion joints.
+  const sideBays = Math.max(2, Math.floor(w / 5));
+  for (let side = -1; side <= 1; side += 2) for (let f = 0; f < floors; f++) {
+    const fy = 6 + f * ((h - 7) / floors);
+    for (let b = 0; b < sideBays; b++) {
+      const px = x - w / 2 + (b + 0.5) * w / sideBays;
+      box(0.07, 1.35, 1.55, shadowGlass, px, fy, z + side * (d / 2 + 0.04));
+      box(0.08, 0.07, 1.7, frame, px, fy + 0.72, z + side * (d / 2 + 0.08));
+    }
+  }
+  // Rooftop plant rooms, water tanks and parapet cap.
   box(w + 1.2, 0.5, d + 1.2, M.curb, x, 4.3, z, true);
   box(w + 0.5, 0.9, d + 0.5, M.dark, x, h + 0.35, z, true);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.6, h, 0.6, M.curb, x + sx * w / 2, h / 2, z + sz * d / 2);
