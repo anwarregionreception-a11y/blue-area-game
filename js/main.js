@@ -455,7 +455,21 @@ async function init() {
     toast('Islamabad map loading in background...', 3);
     setTimeout(() => {
       city.streamOsm()
-        .then(() => toast('Islamabad road and building district loaded', 3))
+        .then(() => {
+          // Rebuild AI traffic from the real OSM road graph after it arrives.
+          // The initial traffic uses showcase lanes because OSM is intentionally deferred at boot.
+          const realLanes = trafficLanes();
+          if (realLanes.some(lane => lane.axis === 'osm')) {
+            traffic.forEach((vehicle, index) => {
+              const lane = realLanes[(index * 7) % realLanes.length];
+              const along = -Math.min(220, lane.length * 0.35) + (index % 9) * 31;
+              setLane(vehicle, lane, along);
+            });
+            toast('Real Islamabad roads + traffic routes loaded', 4);
+          } else {
+            toast('Islamabad roads loaded; showcase traffic remains active', 4);
+          }
+        })
         .catch(error => { console.warn('Deferred Islamabad map load failed', error); toast('Map district unavailable; showcase city remains active', 3); });
     }, 1200);
     try {
