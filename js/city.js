@@ -109,7 +109,7 @@ function makeMaterials() {
       }
     };
     const map = canvasTex(256, 256, draw(false), true), em = canvasTex(256, 256, draw(true), true);
-    return lambert({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0.85 });
+    return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: em, emissiveIntensity: 0.72, roughness: 0.78, metalness: 0.08 });
   };
   const shopfront = canvasTex(256, 128, g => {
     g.fillStyle = '#2b2035'; g.fillRect(0, 0, 256, 128);
@@ -123,7 +123,9 @@ function makeMaterials() {
     }
   }, true);
   return {
-    road: lambert({ map: road }), walk: lambert({ map: walk }), grass: lambert({ map: grass }),
+    road: new THREE.MeshStandardMaterial({ map: road, roughness: 0.96, metalness: 0.02 }),
+    walk: new THREE.MeshStandardMaterial({ map: walk, roughness: 0.9 }),
+    grass: new THREE.MeshStandardMaterial({ map: grass, roughness: 1.0 }),
     facades: [facade('#cbb79c', '#6d5d52'), facade('#7b8fb0', '#2f3d5c'), facade('#b8705c', '#5a2f2a'), facade('#e6dfd2', '#8a8078'), facade('#3f5f7a', '#1d2c40')],
     shop: basic({ map: shopfront, color: 0xdddddd }),
     white: paint(0xf1eef5), yellow: basic({ color: 0xffc93f }), line: basic({ color: 0xe9e4ee }),
