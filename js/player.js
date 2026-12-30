@@ -19,7 +19,9 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
     part(capsule(0.1, 0.32), pants, hip, 0, -0.23, 0);
     const knee = joint(hip, 0, -0.46, 0);
     part(capsule(0.085, 0.3), pants, knee, 0, -0.2, 0);
-    part(cube(0.17, 0.11, 0.32), 0xe9e6ee, knee, 0, -0.43, 0.06);
+    part(cube(0.17, 0.11, 0.32), 0x282a30, knee, 0, -0.43, 0.06);
+    // trouser seam and cuff detail
+    part(cube(0.205, 0.055, 0.22), 0x20242c, knee, 0, -0.36, 0);
     legs.push({ hip, knee });
     const shoulder = joint(body, s * 0.34, 1.52, 0);
     part(capsule(0.08, 0.2), shirt, shoulder, 0, -0.14, 0);
@@ -29,12 +31,22 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
     arms.push({ shoulder, elbow });
   }
   part(cube(0.44, 0.14, 0.26), top, body, 0, 0.97, 0);
-  const torso = part(capsule(0.23, 0.32), shirt, body, 0, 1.3, 0); torso.scale.z = 0.66;
-  if (long) part(cube(0.46, 0.42, 0.28), shirt, body, 0, 0.82, 0);             // kameez
-  part(capsule(0.07, 0.06), skin, body, 0, 1.63, 0);
-  part(sphere(0.16), skin, body, 0, 1.8, 0);
-  const h = part(sphere(0.175), hair, body, 0, 1.85, -0.025); h.scale.y = 0.8;
-  for (const s of [-1, 1]) part(cube(0.035, 0.025, 0.01), 0x1a1210, body, s * 0.055, 1.81, 0.157);
+  const torso = part(capsule(0.23, 0.32), shirt, body, 0, 1.3, 0); torso.scale.set(1.04,1.02,0.68);
+  if (long) {
+    part(cube(0.48, 0.52, 0.3), shirt, body, 0, 0.79, 0); // longer Pakistani kameez silhouette
+    part(cube(0.035, 0.42, 0.025), 0xd7c9ad, body, 0, 1.04, 0.158);
+  }
+  // Neck, shaped head, ears, nose, eyes, brows and hair cap create a readable human face.
+  part(capsule(0.075, 0.08), skin, body, 0, 1.63, 0);
+  const face = part(sphere(0.16), skin, body, 0, 1.81, 0); face.scale.set(0.91,1.12,0.92);
+  for (const side of [-1,1]) {
+    const ear=part(sphere(0.045),skin,body,side*0.153,1.81,0); ear.scale.set(0.72,1.2,0.72);
+    part(sphere(0.018),0x211b18,body,side*0.061,1.835,0.145);
+    part(cube(0.052,0.018,0.025),hair,body,side*0.06,1.88,0.142);
+  }
+  const nose=part(sphere(0.035),skin,body,0,1.79,0.158); nose.scale.set(0.7,0.85,1.2);
+  const h = part(sphere(0.172), hair, body, 0, 1.91, -0.025); h.scale.set(1.02,0.66,1.02);
+  part(sphere(0.09),hair,body,0,1.86,-0.13);
   if (shadow) root.traverse(o => { o.castShadow = !!o.isMesh; });
   return { group: root, body, legs, arms, phase: Math.random() * 6 };
 }
