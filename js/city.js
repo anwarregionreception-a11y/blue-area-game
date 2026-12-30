@@ -57,6 +57,7 @@ const colorCache = {};
 export const paint = c => colorCache[c] || (colorCache[c] = lambert({ color: c }));
 
 export const osmRoads = [];
+export const osmPlaces = [];
 const buckets = new Map();
 function add(geo, material, x, y, z, ry = 0, cast = false) {
   if (ry) geo.rotateY(ry);
@@ -452,10 +453,11 @@ async function loadIslamabadOsm(M, onProgress) {
     if (!response.ok) throw new Error('Islamabad OSM map asset missing');
     const data = await response.json();
     const roadMat = M.road;
+    osmPlaces.splice(0, osmPlaces.length, ...(data.places || []));
     let roadSegments = 0;
     const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
     const roadChunks = new Map();
-    const renderRoadRadius = 14000; // Expanded Islamabad core, including Faisal Mosque and Bhara Kahu approaches.
+    const renderRoadRadius = 35000; // Render the complete ICT extract, not only the Blue Area starter radius.
     let processedRoadWays = 0;
     for (const way of data.roads || []) {
       if (!Array.isArray(way.c) || way.c.length < 2) continue;
@@ -495,16 +497,16 @@ async function loadIslamabadOsm(M, onProgress) {
     let buildingCount = 0;
     const buildingMat = M.facades[3];
     // Extruding every ICT footprint at startup overwhelms mid-range Android WebViews.
-    // Render a bounded starter district; the full OSM data remains bundled for chunk streaming.
+    // Render all available ICT footprints; work is yielded in small batches for Android WebView.
     const starterBuildings = (data.buildings || []).filter(way => {
       if (!Array.isArray(way.c) || way.c.length < 4) return false;
       let x = 0, z = 0;
       for (const p of way.c) { x += p[0]; z += p[1]; }
       x /= way.c.length; z /= way.c.length;
-      return x * x + z * z <= 24000 * 24000;
-    }).slice(0, 6500);
+      return Number.isFinite(x) && Number.isFinite(z);
+    }).slice(0, 18000);
     for (const way of starterBuildings) {
-      if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 6500) continue;
+      if (!Array.isArray(way.c) || way.c.length < 4 || buildingCount >= 18000) continue;
       if (buildingCount > 0 && buildingCount % 100 === 0) await new Promise(resolve => setTimeout(resolve, 0));
       const pts = way.c;
       const shape = new THREE.Shape();
@@ -523,7 +525,7 @@ async function loadIslamabadOsm(M, onProgress) {
       if ((x1 - x0) * (z1 - z0) < 250000) registerSolid({ x0, x1, z0, z1 });
       buildingCount++;
     }
-    console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source, note: 'expanded Islamabad urban district' });
+    console.info('Islamabad OSM loaded', { roads: osmRoads.length, roadSegments, buildings: buildingCount, source: data.source, note: 'full ICT OSM boundary extract' });
     onProgress(0.92);
   } catch (error) {
     console.warn('Islamabad OSM map unavailable; showing local showcase map.', error);
