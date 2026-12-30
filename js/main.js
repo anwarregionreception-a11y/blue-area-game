@@ -1,6 +1,6 @@
 // Game setup, main loop, vehicles in and out, police, missions and camera.
 import * as THREE from 'three';
-import { buildCity, updateSignals, hits, nearbySolids, LIMIT, VX, HZ } from './city.js';
+import { buildCity, buildSocialPlaza, updateSignals, hits, nearbySolids, LIMIT, VX, HZ } from './city.js';
 import { createVehicle, place, animateVehicle, drive, trafficLanes, setLane, updateTraffic } from './car.js';
 import { createPerson, animatePerson, sitOnBike, standUp, createPedestrians, updatePedestrians } from './player.js';
 import { input, initControls, releaseAll } from './controls.js';
@@ -37,7 +37,7 @@ resize();
 
 const state = { cash: 0, health: 100, stars: 0, minutes: 18 * 60 + 45, paused: true, calm: 0, crashCool: 0, busted: 0 };
 const vehicles = [], police = [];
-let traffic = [], peds = [], city, hero, car = null, vy = 0, yaw = 0, pitch = 0.2, cockpit = false;
+let traffic = [], peds = [], plazaVisitors = [], city, socialPlaza, atPlaza = false, hero, car = null, vy = 0, yaw = 0, pitch = 0.2, cockpit = false;
 
 const addVehicle = v => { vehicles.push(v); scene.add(v.group); return v; };
 
@@ -70,6 +70,8 @@ function populate() {
     traffic.push(v);
   }
   peds = createPedestrians(scene, 26);
+  // A small local crowd makes the Social Plaza feel inhabited; models use CC0 rigged animations.
+  for (let i=0;i<8;i++) { const visitor=createPerson({shirt:[0x344f70,0x6e4b39,0x8b3e55,0xddd2bd][i%4],pants:[0x242b38,0x343b46][i%2],long:i%3===0}); const a=i*Math.PI/4; visitor.group.position.set(300+Math.cos(a)*17,0,300+Math.sin(a)*17); visitor.group.rotation.y=-a; scene.add(visitor.group); plazaVisitors.push(visitor); }
 }
 
 // ---------- missions ----------
@@ -309,6 +311,7 @@ function update(dt) {
     v.group.visible = Math.abs(v.group.position.x - p.x) < 150 && Math.abs(v.group.position.z - p.z) < 150;
   }
   updatePedestrians(peds, dt, p);
+  for (const visitor of plazaVisitors) animatePerson(visitor, 0, dt);
   if (car && Math.abs(car.v) > 4) {
     for (const q of peds) {
       if (q.down <= 0 && Math.hypot(q.group.position.x - p.x, q.group.position.z - p.z) < car.rad + 0.6) {
@@ -409,11 +412,23 @@ function pause(screen) {
 async function init() {
   const bar = $('bar').firstElementChild;
   city = await buildCity(scene, p => { bar.style.width = Math.round(p * 100) + '%'; });
+  socialPlaza = buildSocialPlaza(scene);
   populate();
   startMission();
   initControls(k => {
     if (state.paused) return;
-    if (k === 'enter') car ? leaveCar() : enterCar();
+    if (k === 'plaza') {
+      atPlaza = !atPlaza;
+      const destination = atPlaza ? socialPlaza : {x:-6.5,z:46};
+      const mover = car ? car.group : hero.group;
+      mover.position.set(destination.x, 0, destination.z);
+      if (car) { car.v = 0; car.a = atPlaza ? Math.PI : Math.PI; car.group.rotation.y = car.a; }
+      else hero.group.rotation.y = atPlaza ? Math.PI : Math.PI;
+      yaw = Math.PI; pitch = 0.22;
+      $('bplaza').textContent = atPlaza ? 'CITY' : 'PLAZA';
+      toast(atPlaza ? 'Welcome to Islamabad Social Plaza' : 'Back to Islamabad streets', 2.5);
+    }
+    else if (k === 'enter') car ? leaveCar() : enterCar();
     else if (k === 'camera') {
       if (!car) { cockpit = false; toast('Cockpit view ke liye gaari mein baithain'); }
       else { cockpit = !cockpit; $('cameraMode').textContent = cockpit ? '1ST' : '3RD'; toast(cockpit ? 'First-person cockpit' : 'Third-person camera'); }
