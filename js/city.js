@@ -531,14 +531,14 @@ async function loadIslamabadOsm(M, onProgress) {
       const xs = pts.map(p => p[0]), zs = pts.map(p => p[1]);
       const bw = Math.max(...xs) - Math.min(...xs), bd = Math.max(...zs) - Math.min(...zs);
       const nearShowcase = Math.hypot(cx, cz) < 1450;
-      if (nearShowcase && detailedFacadeCount < 850 && bw > 9 && bd > 9 && height > 8 && bw < 95 && bd < 95) {
+      if (nearShowcase && detailedFacadeCount < 60 && bw > 9 && bd > 9 && height > 8 && bw < 95 && bd < 95) {
         detailedFacadeCount++;
-        const floors = Math.max(2, Math.min(14, Math.floor(height / 3.2)));
+        const floors = Math.max(2, Math.min(6, Math.floor(height / 3.2)));
         const floorHeight = height / (floors + 0.35);
         const windowH = Math.min(1.65, floorHeight * 0.52);
         const windowW = Math.min(2.15, Math.max(0.9, Math.min(bw, bd) / 5));
-        const frontCount = Math.max(2, Math.min(9, Math.floor(bw / 4.8)));
-        const sideCount = Math.max(2, Math.min(8, Math.floor(bd / 4.8)));
+        const frontCount = Math.max(2, Math.min(4, Math.floor(bw / 7)));
+        const sideCount = Math.max(2, Math.min(3, Math.floor(bd / 7)));
         const x0 = (Math.min(...xs) + Math.max(...xs)) / 2;
         const z0 = (Math.min(...zs) + Math.max(...zs)) / 2;
         for (let floor = 0; floor < floors; floor++) {
