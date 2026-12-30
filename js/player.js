@@ -1,7 +1,6 @@
 // Articulated low-poly people (player and pedestrians) with walk/run animation.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 
 // CC0 rigged pedestrian: 9k-triangle LOD with idle/walk/wave/look-around clips.
 const walkerLoader = new GLTFLoader();
@@ -10,10 +9,23 @@ function loadWalker() {
   if (!walkerPromise) walkerPromise = walkerLoader.loadAsync('https://tevy.dev/models/casual-walker/v1/lod1.glb');
   return walkerPromise;
 }
+function cloneRigged(source) {
+  const copy = source.clone(true), sourceBones = [], copyBones = [], sourceSkins = [], copySkins = [];
+  source.traverse(o => { if (o.isBone) sourceBones.push(o); if (o.isSkinnedMesh) sourceSkins.push(o); });
+  copy.traverse(o => { if (o.isBone) copyBones.push(o); if (o.isSkinnedMesh) copySkins.push(o); });
+  const boneMap = new Map(sourceBones.map((bone,i) => [bone, copyBones[i]]));
+  sourceSkins.forEach((skin,i) => {
+    const target = copySkins[i];
+    if (!target || !skin.skeleton) return;
+    const skeleton = new THREE.Skeleton(skin.skeleton.bones.map(b => boneMap.get(b)), skin.skeleton.boneInverses);
+    target.bind(skeleton, skin.bindMatrix);
+  });
+  return copy;
+}
 function attachWalker(person) {
   loadWalker().then(gltf => {
     if (person.disposed) return;
-    const model = cloneSkinned(gltf.scene);
+    const model = cloneRigged(gltf.scene);
     const bounds = new THREE.Box3().setFromObject(model);
     const height = Math.max(0.1, bounds.max.y - bounds.min.y);
     model.scale.setScalar(1.78 / height);
