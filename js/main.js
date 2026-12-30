@@ -15,10 +15,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xb5638f, 130, 720);
+scene.fog = new THREE.Fog(0x07182b, 150, 900);
 const camera = new THREE.PerspectiveCamera(62, 2, 0.5, 1000);
-scene.add(new THREE.HemisphereLight(0xc9b8ff, 0x6a4a50, 1.7));
-const sun = new THREE.DirectionalLight(0xffa878, 2.0);
+scene.add(new THREE.HemisphereLight(0x91b8df, 0x101827, 1.05));
+const sun = new THREE.DirectionalLight(0x9fcaff, 1.35);
 const SUN = new THREE.Vector3(-45, 55, 25);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
