@@ -20,7 +20,7 @@ function materials() {
   });
 }
 const paints = {};
-const gloss = c => paints[c] || (paints[c] = new THREE.MeshPhongMaterial({ color: c, shininess: 70, specular: 0x886677 }));
+const gloss = c => paints[c] || (paints[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.32 }));
 
 // collect parts per material, then merge: a detailed vehicle costs only a few draw calls
 function builder() {
@@ -90,12 +90,20 @@ function carBody(b, color, hatch) {
     b.box(0.2, 0.06, 0.08, m.black, s * 0.98, 1.08, hatch ? 0.78 : 0.88);
     b.box(0.04, 0.05, 0.22, m.chrome, s * 0.97, 0.88, 0.1);                        // door handles
     b.box(0.05, 0.14, hatch ? 2.1 : 2.6, m.black, s * 0.96, 0.46, 0);              // side skirt
+    // Door seams, window pillars, mirrors and handles give the body proper scale.
+    b.box(0.025, 0.43, 0.025, m.black, s * 0.965, 0.91, -0.62);
+    b.box(0.025, 0.42, 0.025, m.black, s * 0.965, 0.91, 0.48);
+    b.box(0.22, 0.035, 0.045, m.chrome, s * 0.97, 0.94, -0.1);
+    b.box(0.035, 0.12, 0.18, m.chrome, s * 0.96, 1.42, 0.48);
     b.box(0.46, 0.17, 0.08, m.head, s * 0.64, 0.74, F - 0.01);
     b.box(0.44, 0.19, 0.08, m.tail, s * 0.66, 0.78, R + 0.01);
     b.box(0.14, 0.1, 0.09, m.amber, s * 0.88, 0.6, F - 0.01);
   }
   b.box(W + 0.02, 0.24, 0.22, m.black, 0, 0.46, F - 0.06);                          // bumpers
   b.box(W + 0.02, 0.24, 0.22, m.black, 0, 0.46, R + 0.06);
+  // Windshield wipers and grille slats add readable close-up details.
+  b.box(0.7, 0.035, 0.035, m.black, 0, 1.05, 0.55);
+  b.box(0.7, 0.025, 0.035, m.chrome, 0, 1.04, 0.63);
   b.box(0.7, 0.18, 0.06, m.chrome, 0, 0.72, F);                                      // grille
   b.box(0.66, 0.05, 0.08, m.black, 0, 0.72, F + 0.005);
   b.box(0.62, 0.22, 0.02, m.plate, 0, 0.5, F + 0.06);
