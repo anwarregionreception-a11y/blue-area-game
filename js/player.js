@@ -135,7 +135,8 @@ export function animatePerson(p, speed, dt, airborne) {
     a.elbow.rotation.x = run ? -1.3 : -0.15;
   });
   p.body.rotation.x = run ? 0.16 : 0;
-  p.body.position.y = speed > 0.1 ? Math.abs(Math.cos(p.phase)) * 0.05 * k : 0;
+  p.body.rotation.z = speed > 0.1 ? Math.sin(p.phase * 0.5) * 0.025 * k : Math.sin(p.phase) * 0.008;
+  p.body.position.y = speed > 0.1 ? Math.abs(Math.cos(p.phase)) * 0.045 * k : Math.sin(p.phase) * 0.008;
 }
 
 export function sitOnBike(p) {
@@ -148,12 +149,12 @@ export function standUp(p) { p.legs.forEach(l => { l.hip.rotation.z = 0; }); p.b
 // ---- pedestrians walk along the footpaths and get knocked down by vehicles ----
 export function createPedestrians(scene, count) {
   const looks = [
-    { shirt:0xf0ead8,pants:0xf0ead8,long:true }, { shirt:0x3d6b8f,pants:0x3d6b8f,long:true },
-    { shirt:0x8a3f68,pants:0x2c2a3a,long:true }, { shirt:0x4f7a58,pants:0x34456b },
-    { shirt:0xd8d5de,pants:0x222633 }, { shirt:0xc0563f,pants:0x3b3b48 },
-    { shirt:0x9a744f,pants:0x272d3a,long:true }, { shirt:0x263f68,pants:0xddd5c7,long:true },
-    { shirt:0x6d3c55,pants:0x302638,long:true }, { shirt:0x567a71,pants:0x252d39 },
-    { shirt:0xe0b96c,pants:0x343a45,long:true }, { shirt:0x5a536d,pants:0x242630 },
+    { shirt:0xf0ead8,pants:0xf0ead8,long:true,cap:true }, { shirt:0x3d6b8f,pants:0x3d6b8f,long:true },
+    { shirt:0x8a3f68,pants:0x2c2a3a,long:true,dupatta:true }, { shirt:0x4f7a58,pants:0x34456b,vest:true },
+    { shirt:0xd8d5de,pants:0x222633,cap:true }, { shirt:0xc0563f,pants:0x3b3b48 },
+    { shirt:0x9a744f,pants:0x272d3a,long:true,vest:true }, { shirt:0x263f68,pants:0xddd5c7,long:true },
+    { shirt:0x6d3c55,pants:0x302638,long:true,dupatta:true }, { shirt:0x567a71,pants:0x252d39 },
+    { shirt:0xe0b96c,pants:0x343a45,long:true,cap:true }, { shirt:0x5a536d,pants:0x242630 },
   ];  const paths = [-17.5, 17.5, -129.5, -110.5, 110.5, 129.5];
   const list = [];
   for (let i = 0; i < count; i++) {
