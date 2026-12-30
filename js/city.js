@@ -83,7 +83,19 @@ const box = (w, h, d, m, x, y, z, cast, tile) => add(boxGeo(w, h, d, tile), m, x
 const cyl = (rt, rb, h, seg, m, x, y, z, cast) => add(new THREE.CylinderGeometry(rt, rb, h, seg), m, x, y, z, 0, cast);
 
 function makeMaterials() {
-  const road = canvasTex(256, 256, (g, w, h) => noise(g, w, h, '#3a3845', ['#46444f', '#2f2d39', '#514e5a'], 2600), true);
+  const road = canvasTex(512, 512, (g, w, h) => {
+    noise(g,w,h,'#393a40',['#48494e','#2d3036','#55545a','#34363b'],5200);
+    // Fine asphalt aggregate, repaired patches and faint tyre scuffs.
+    for(let i=0;i<170;i++){
+      const x=rnd()*w,y=rnd()*h;
+      g.strokeStyle=i%3?'#171a2080':'#85817a55'; g.lineWidth=0.5+rnd()*1.4;
+      g.beginPath(); g.moveTo(x,y); g.lineTo(x+(rnd()-0.5)*34,y+(rnd()-0.5)*18); g.stroke();
+    }
+    for(let i=0;i<8;i++){
+      const x=rnd()*w,y=rnd()*h;
+      g.fillStyle='#24262b55'; g.beginPath(); g.ellipse(x,y,10+rnd()*18,4+rnd()*8,rnd(),0,Math.PI*2); g.fill();
+    }
+  },true);
   const walk = canvasTex(128, 128, (g, w, h) => {
     noise(g, w, h, '#a9969b', ['#b9a7aa', '#968489'], 500);
     g.strokeStyle = '#776870'; g.lineWidth = 2;
