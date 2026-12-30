@@ -313,9 +313,22 @@ function streetFurniture(M) {
   }
   // trees along every footpath
   const tree = (x, z) => {
-    cyl(0.14, 0.24, 2.6, 6, M.trunk, x, 1.3, z, true);
-    add(new THREE.IcosahedronGeometry(1.7, 0), M.leaf, x, 3.6, z, rnd() * 3, true);
-    add(new THREE.IcosahedronGeometry(1.15, 0), M.leaf2, x + 0.5, 4.8, z + 0.3, rnd() * 3, true);
+    // Layered broad-canopy street tree: visible trunk, branching limbs and
+    // overlapping foliage clusters rather than a single low-poly green blob.
+    const height = 2.8 + rnd() * 0.7;
+    cyl(0.16, 0.25, height, 8, M.trunk, x, height / 2, z, true);
+    for (let b = 0; b < 4; b++) {
+      const a = b * Math.PI / 2 + rnd() * 0.35;
+      const bx = x + Math.cos(a) * 0.8, bz = z + Math.sin(a) * 0.8;
+      const limb = new THREE.CylinderGeometry(0.045, 0.09, 1.8, 6);
+      limb.rotateZ(Math.PI / 2 - 0.62); add(limb, M.trunk, (x + bx) / 2, height + 0.45, (z + bz) / 2, a, true);
+      add(new THREE.SphereGeometry(1.45 + rnd() * 0.35, 10, 8), b % 2 ? M.leaf : M.leaf2,
+        x + Math.cos(a) * 1.05, height + 1.05 + rnd() * 0.45, z + Math.sin(a) * 1.05, rnd() * 3, true);
+    }
+    add(new THREE.SphereGeometry(1.35, 10, 8), M.leaf2, x, height + 1.65, z, rnd() * 3, true);
+    // Low planted verge shrubs make footpaths and medians feel landscaped.
+    for (let q = 0; q < 3; q++) add(new THREE.SphereGeometry(0.42, 8, 6),
+      q % 2 ? M.leaf : M.leaf2, x + (q - 1) * 0.62, 0.48, z + 1.7, rnd() * 2, true);
   };
   for (let z = -238; z <= 240; z += 13) if (clear(z)) {
     for (const s of [-1, 1]) if (Math.floor((z + 238) / 13) % 2) tree(s * 18, z);
