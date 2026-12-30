@@ -591,3 +591,53 @@ export function updateSignals(dt) {
   signals.ns.color.setHex(col(signals.phase === 'ns', signals.phase === 'ns-y'));
   signals.ew.color.setHex(col(signals.phase === 'ew', signals.phase === 'ew-y'));
 }
+
+/** Dedicated walkable Social Plaza hub with fountain, seating, trees and night lighting. */
+export function buildSocialPlaza(scene) {
+  const group = new THREE.Group();
+  const stone = new THREE.MeshStandardMaterial({ color: 0x536477, roughness: 0.78 });
+  const pale = new THREE.MeshStandardMaterial({ color: 0xb8c5ce, roughness: 0.62 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x17283a, roughness: 0.72 });
+  const water = new THREE.MeshStandardMaterial({ color: 0x167da4, metalness: 0.38, roughness: 0.2, transparent: true, opacity: 0.86 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd8b46c, metalness: 0.55, roughness: 0.34, emissive: 0x49300b, emissiveIntensity: 0.35 });
+  const addMesh = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true; group.add(m); return m; };
+  const slab = addMesh(new THREE.BoxGeometry(112,0.5,112),stone,0,-0.25,0);
+  slab.receiveShadow = true;
+  addMesh(new THREE.BoxGeometry(100,0.12,100),pale,0,0.06,0);
+  // Circular stepped fountain and central illuminated water bowl.
+  for (const [r,t,y] of [[13,0.75,0.48],[10.8,0.55,0.98],[8.8,0.35,1.36]]) {
+    const ring = addMesh(new THREE.CylinderGeometry(r,r,t,64,1,true),gold,0,y,0);
+    ring.material.side = THREE.DoubleSide;
+  }
+  addMesh(new THREE.CylinderGeometry(8.4,8.4,0.12,64),water,0,1.58,0);
+  addMesh(new THREE.CylinderGeometry(1.2,1.6,2.2,24),pale,0,2.55,0);
+  addMesh(new THREE.CylinderGeometry(0.22,0.22,4.6,16),water,0,4.75,0);
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,x=Math.cos(a)*5.8,z=Math.sin(a)*5.8;
+    const jet=addMesh(new THREE.CylinderGeometry(0.045,0.09,1.6,8),water,x,2.5,z);
+    jet.rotation.z=Math.cos(a)*0.16; jet.rotation.x=Math.sin(a)*0.16;
+    const lamp=addMesh(new THREE.SphereGeometry(0.22,12,8),new THREE.MeshBasicMaterial({color:0x75dfff}),x,3.4,z);
+  }
+  // Four landscaped corners, low palms/trees and warm bollard lights.
+  for(const [x,z] of [[-39,-39],[39,-39],[-39,39],[39,39]]){
+    addMesh(new THREE.BoxGeometry(15,0.45,15),dark,x,0.25,z);
+    addMesh(new THREE.CylinderGeometry(0.42,0.7,5.2,10),new THREE.MeshStandardMaterial({color:0x70513b}),x,2.8,z);
+    for(let k=0;k<7;k++){const a=k*Math.PI*2/7;const leaf=addMesh(new THREE.SphereGeometry(2.8,10,7),new THREE.MeshStandardMaterial({color:k%2?0x285b4d:0x34765d,roughness:0.9}),x+Math.cos(a)*2.1,5.4+Math.sin(a)*0.5,z+Math.sin(a)*2.1);leaf.scale.set(1,0.38,0.7);}
+  }
+  // Benches on the inner promenade.
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4,x=Math.cos(a)*22,z=Math.sin(a)*22;
+    const seat=addMesh(new THREE.BoxGeometry(5.2,0.22,1.15),gold,x,0.72,z);seat.rotation.y=-a;
+    const back=addMesh(new THREE.BoxGeometry(5.2,1.05,0.18),dark,x,1.25,z);back.rotation.y=-a;
+    for(const dx of [-1.8,1.8])addMesh(new THREE.BoxGeometry(0.18,0.65,0.8),dark,x+Math.cos(a)*dx,0.35,z+Math.sin(a)*dx);
+  }
+  // Entry portal and readable plaza identity.
+  addMesh(new THREE.BoxGeometry(18,0.55,1.2),gold,0,7,-47);
+  for(const x of [-8.4,8.4])addMesh(new THREE.BoxGeometry(0.6,7,1.2),gold,x,3.5,-47);
+  const signCanvas=document.createElement('canvas');signCanvas.width=1024;signCanvas.height=256;
+  const ctx=signCanvas.getContext('2d');ctx.fillStyle='#071a2c';ctx.fillRect(0,0,1024,256);ctx.strokeStyle='#d9b86f';ctx.lineWidth=8;ctx.strokeRect(10,10,1004,236);ctx.fillStyle='#f5d58b';ctx.font='900 92px system-ui';ctx.textAlign='center';ctx.fillText('ISLAMABAD SOCIAL PLAZA',512,112);ctx.fillStyle='#c2d9eb';ctx.font='600 34px system-ui';ctx.fillText('MEET  •  EXPLORE  •  CONNECT',512,183);
+  const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
+  const signMesh=addMesh(new THREE.PlaneGeometry(15,3.75),new THREE.MeshBasicMaterial({map:tex,transparent:true}),0,5.7,-46.25);
+  group.position.set(300,0,300);scene.add(group);
+  return {x:300,z:300,group};
+}
