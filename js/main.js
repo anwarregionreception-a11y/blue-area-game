@@ -54,15 +54,17 @@ function populate() {
   place(addVehicle(createVehicle('sedan', 0xc9cfdc)), -11.6, 38, N);
   place(addVehicle(createVehicle('rickshaw')), -12, 51, N);
   place(addVehicle(createVehicle('bike', 0xc4263e)), -3.4, 40, N);
-  place(addVehicle(createVehicle('hatch', 0xeeeef4)), -28, -30, Math.PI / 2);
+  place(addVehicle(createVehicle('alto', 0xeeeef4)), -28, -30, Math.PI / 2);
+  place(addVehicle(createVehicle('mehran', 0x2c8b58)), -28, -40, Math.PI / 2);
   place(addVehicle(createVehicle('sedan', 0xd9d9e4)), -28, -20, Math.PI / 2);
-  place(addVehicle(createVehicle('hatch', 0x2f6fd6)), -28, 2, -Math.PI / 2);
+  place(addVehicle(createVehicle('alto', 0x2f6fd6)), -28, 2, -Math.PI / 2);
+  place(addVehicle(createVehicle('mehran', 0xe7e0c8)), -28, 14, -Math.PI / 2);
   place(addVehicle(createVehicle('sedan', 0x8d2038)), 12, -105, N);
   place(addVehicle(createVehicle('bike', 0x1f4fa8)), -17, 27, 0);
   const colors = [0xf2f0f6, 0x9a9db2, 0x2a6fd0, 0x23232e, 0xe8a930, 0xb8323f, 0x3c8f7a];
   const lanes = trafficLanes();
   for (let i = 0; i < 26; i++) {
-    const type = i % 7 === 3 ? 'rickshaw' : i % 7 === 5 ? 'bike' : i % 2 ? 'sedan' : 'hatch';
+    const type = i % 9 === 3 ? 'rickshaw' : i % 9 === 5 ? 'bike' : i % 9 === 7 ? 'mehran' : i % 3 === 0 ? 'alto' : i % 2 ? 'sedan' : 'hatch';
     const v = addVehicle(createVehicle(type, colors[i % colors.length]));
     const lane = i < 10 ? lanes[i % 4] : lanes[4 + (i - 10) % (lanes.length - 4)];
     let along = -230 + (i * 97) % 460;
