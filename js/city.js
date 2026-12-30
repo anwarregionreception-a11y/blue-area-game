@@ -639,5 +639,5 @@ export function buildSocialPlaza(scene) {
   const tex=new THREE.CanvasTexture(signCanvas);tex.colorSpace=THREE.SRGBColorSpace;
   const signMesh=addMesh(new THREE.PlaneGeometry(15,3.75),new THREE.MeshBasicMaterial({map:tex,transparent:true}),0,5.7,-46.25);
   group.position.set(300,0,300);scene.add(group);
-  return {x:300,z:300,group};
+  return {x:300,z:330,group};
 }
