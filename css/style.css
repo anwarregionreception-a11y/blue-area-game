@@ -51,3 +51,39 @@ li span{display:inline-block;width:26px;color:var(--blue)}
 #rotate{position:absolute;inset:0;z-index:9;background:var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-size:16px}
 #rotate div{font-size:64px;color:var(--pink)}
 @media (orientation:portrait){#rotate{display:flex}}
+
+
+/* Premium cinematic Islamabad visual direction */
+:root{--pink:#d9ad4c;--blue:#54baff;--ink:#061426}
+html,body{background:#061426}
+button{border:1px solid #a7d5ff99;background:linear-gradient(180deg,#17466fdd,#071a34ee);box-shadow:0 4px 14px #0009,inset 0 1px #ffffff30}
+button.on,button:active{background:linear-gradient(180deg,#f0ca70,#96631a);border-color:#ffe7a6}
+.act{border-radius:16px;background:linear-gradient(145deg,#174b78ed,#06172fee);border:1.5px solid #b9ddff;box-shadow:0 5px 16px #0009,inset 0 1px #ffffff35}
+.act small{color:#e2f1ff;letter-spacing:.45px}
+#mini{border:2px solid #d9ad4c;background:#061426ee;box-shadow:0 5px 18px #000a}
+#stick{background:radial-gradient(circle,#b8d9f322,#07142699);border-color:#d7e5f0aa;box-shadow:0 5px 18px #0009}
+#knob{background:linear-gradient(145deg,#e4f1ff,#557b9f);border:1px solid #fff;box-shadow:0 3px 10px #0009}
+#stats,#mission,#speed{background:rgba(4,18,38,.8);border:1px solid #75b9ef88;border-radius:12px;box-shadow:0 5px 18px #0008}
+#stats{padding:7px 11px}
+#cash,#speed b{color:#ffda79}
+#hp i{background:linear-gradient(90deg,#e7a83c,#f7d77e)}
+#stars b{color:#ffd36a}
+#mission{padding:6px 13px}
+#mission b{color:#ffda79;letter-spacing:.4px}
+#mission span{color:#e2efff}
+#toast{color:#ffe08a;background:#071426cc;border:1px solid #d7ac4d;border-radius:12px;padding:9px}
+.screen{background:linear-gradient(135deg,rgba(3,12,27,.97),rgba(7,35,65,.93) 55%,rgba(5,14,31,.98))}
+#start{background:radial-gradient(ellipse at 72% 42%,rgba(32,116,174,.34),transparent 48%),linear-gradient(125deg,#030b19,#092b4b 52%,#030b19)}
+#start:before{content:"";position:absolute;inset:12px;border:1px solid #d9b65e66;border-radius:18px;pointer-events:none}
+h1{color:#f6f8ff;letter-spacing:1px;text-shadow:0 3px 0 #071426,0 0 22px #4caaff88}
+h1 em{color:#f4c65e;text-shadow:0 2px 0 #593b12,0 0 18px #e4ad3766}
+#start p{color:#c6def5;letter-spacing:2px;text-transform:uppercase;font-size:11px}
+ul{background:rgba(3,15,32,.78);border:1px solid #78b9ec66;border-radius:12px}
+li span{color:#ffe29a}
+#bar{background:#0009;border:1px solid #ffffff33}
+#bar i{background:linear-gradient(90deg,#168de0,#f4c65e);box-shadow:0 0 9px #55baff}
+#play,.menu{border-radius:12px;background:linear-gradient(180deg,#f5d27d,#bd8128);border:1px solid #ffe7a6;color:#101c2b;text-shadow:none;box-shadow:0 5px 18px #0008,inset 0 1px #fff9}
+#big{border-color:#d9b65e;border-radius:12px}
+#mapcredit{color:#d4eaff}
+#rotate{background:#061426}
+#rotate div{color:#d9ad4c}
