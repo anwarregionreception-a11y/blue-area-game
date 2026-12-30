@@ -1,7 +1,7 @@
 // HUD text, minimap and full map.
 import { VX, HZ, halfW, solids, LIMIT, osmRoads, osmPlaces, osmLandmarks } from './city.js';
 const $ = id => document.getElementById(id);
-let toastTimer = 0, base = null;
+let toastTimer = 0, toastTimeout = null, base = null;
 const BASE = 2048, SCALE = BASE / (LIMIT * 2);
 
 function drawBase() {
@@ -82,5 +82,26 @@ export function updateHud(s) {
   $('speed').hidden = s.speed === null;
   if (s.speed !== null) $('speed').firstElementChild.textContent = s.speed;
 }
-export function toast(text, seconds = 2.2) { $('toast').textContent = text; toastTimer = seconds; }
-export function tickToast(dt) { if (toastTimer > 0 && (toastTimer -= dt) <= 0) $('toast').textContent = ''; }
+export function toast(text, seconds = 2.2) {
+  const node = $('toast');
+  if (!node) return;
+  if (toastTimeout !== null) clearTimeout(toastTimeout);
+  node.textContent = text;
+  node.hidden = false;
+  toastTimer = seconds;
+  // Wall-clock fallback: the message still clears if the render/update loop pauses.
+  toastTimeout = setTimeout(() => {
+    node.textContent = '';
+    node.hidden = true;
+    toastTimer = 0;
+    toastTimeout = null;
+  }, Math.max(0.25, seconds) * 1000);
+}
+export function tickToast(dt) {
+  if (toastTimer > 0 && (toastTimer -= dt) <= 0) {
+    $('toast').textContent = '';
+    $('toast').hidden = true;
+    if (toastTimeout !== null) clearTimeout(toastTimeout);
+    toastTimeout = null;
+  }
+}
