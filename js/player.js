@@ -1,5 +1,37 @@
 // Articulated low-poly people (player and pedestrians) with walk/run animation.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+
+// CC0 rigged pedestrian: 9k-triangle LOD with idle/walk/wave/look-around clips.
+const walkerLoader = new GLTFLoader();
+let walkerPromise = null;
+function loadWalker() {
+  if (!walkerPromise) walkerPromise = walkerLoader.loadAsync('https://tevy.dev/models/casual-walker/v1/lod1.glb');
+  return walkerPromise;
+}
+function attachWalker(person) {
+  loadWalker().then(gltf => {
+    if (person.disposed) return;
+    const model = cloneSkinned(gltf.scene);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const height = Math.max(0.1, bounds.max.y - bounds.min.y);
+    model.scale.setScalar(1.78 / height);
+    model.position.y = -bounds.min.y * model.scale.y;
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; if (o.material) o.material = o.material.clone(); } });
+    person.body.visible = false;
+    person.group.add(model);
+    person.model = model;
+    person.mixer = new THREE.AnimationMixer(model);
+    const walk = gltf.animations.find(a => /walk/i.test(a.name)) || gltf.animations[0];
+    const idle = gltf.animations.find(a => /idle/i.test(a.name));
+    person.walkAction = walk ? person.mixer.clipAction(walk) : null;
+    person.idleAction = idle ? person.mixer.clipAction(idle) : null;
+    person.activeAction = null;
+    const action = person.idleAction || person.walkAction;
+    if (action) { action.play(); person.activeAction = action; }
+  }).catch(error => console.warn('CC0 pedestrian model unavailable; procedural character fallback active.', error));
+}
 import { paint, HZ, halfW } from './city.js';
 
 const geo = {};
@@ -48,11 +80,19 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
   const h = part(sphere(0.172), hair, body, 0, 1.91, -0.025); h.scale.set(1.02,0.66,1.02);
   part(sphere(0.09),hair,body,0,1.86,-0.13);
   if (shadow) root.traverse(o => { o.castShadow = !!o.isMesh; });
-  return { group: root, body, legs, arms, phase: Math.random() * 6 };
+  const person = { group: root, body, legs, arms, phase: Math.random() * 6, mixer: null, model: null };
+  attachWalker(person);
+  return person;
 }
 
 export function animatePerson(p, speed, dt, airborne) {
   const k = Math.min(speed / 5, 1), run = speed > 4.5;
+  if (p.mixer) {
+    const wanted = speed > 0.12 ? p.walkAction : (p.idleAction || p.walkAction);
+    if (wanted && wanted !== p.activeAction) { p.activeAction?.fadeOut(0.18); wanted.reset().fadeIn(0.18).play(); p.activeAction = wanted; }
+    p.mixer.update(dt);
+    return;
+  }
   p.phase += dt * (speed > 0.1 ? 4 + speed * 1.15 : 1.5);
   const s = Math.sin(p.phase);
   p.legs.forEach((l, i) => {
