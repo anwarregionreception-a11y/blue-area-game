@@ -183,6 +183,48 @@ export function createVehicle(type, color = 0xf0eef5) {
     column.rotation.x = Math.PI / 2; column.position.set(0.56, 1.12, 0.88); body.add(column);
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.07, 0.08), m.black);
     mirror.position.set(0, 1.67, -0.02); body.add(mirror);
+    // Expanded right-hand-drive cabin: textured-looking instrument binnacle,
+    // center stack, vents, infotainment, console and passenger-side trim.
+    const trim = new THREE.MeshStandardMaterial({ color: 0x303946, metalness: 0.58, roughness: 0.38 });
+    const soft = new THREE.MeshStandardMaterial({ color: 0x10151d, roughness: 0.92 });
+    const screenMat = new THREE.MeshBasicMaterial({ color: 0x143b52 });
+    const dashTop = new THREE.Mesh(new THREE.BoxGeometry(1.78, 0.09, 0.68), soft);
+    dashTop.position.set(0, 1.105, 1.08); body.add(dashTop);
+    const center = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.48, 0.12), trim);
+    center.position.set(-0.34, 0.91, 0.91); body.add(center);
+    const display = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.19, 0.025), screenMat);
+    display.position.set(-0.34, 1.015, 0.835); body.add(display);
+    for (const yy of [0.86, 0.79]) {
+      const control = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.035, 12), m.chrome);
+      control.rotation.x = Math.PI / 2; control.position.set(-0.34, yy, 0.83); body.add(control);
+    }
+    for (const xx of [-0.53, -0.15, 0.83]) {
+      const vent = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.045, 0.025), trim);
+      vent.position.set(xx, 1.08, 0.79); body.add(vent);
+      for (let k = 0; k < 3; k++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.026, 0.012), m.chrome);
+        slat.position.set(xx - 0.035 + k * 0.035, 1.08, 0.77); body.add(slat);
+      }
+    }
+    const gauge = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.035, 24), soft);
+    gauge.rotation.x = Math.PI / 2; gauge.position.set(0.56, 1.24, 0.83); body.add(gauge);
+    const gaugeFace = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), new THREE.MeshBasicMaterial({ color: 0x172b3a }));
+    gaugeFace.position.set(0.56, 1.24, 0.805); body.add(gaugeFace);
+    const needle = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.105, 0.012), new THREE.MeshBasicMaterial({ color: 0xe9bd63 }));
+    needle.position.set(0.56, 1.27, 0.79); needle.rotation.z = -0.55; body.add(needle);
+    const consoleBox = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.62), soft);
+    consoleBox.position.set(0.27, 0.72, 0.56); body.add(consoleBox);
+    const gear = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.2, 10), trim);
+    gear.position.set(0.27, 0.87, 0.62); body.add(gear);
+    const seatMat = new THREE.MeshStandardMaterial({ color: 0x171d27, roughness: 0.96 });
+    for (const side of [-1, 1]) {
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.68, 0.62), seatMat);
+      seat.position.set(side * 0.55, 0.62, -0.28); body.add(seat);
+      const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.28, 0.18), seatMat);
+      headrest.position.set(side * 0.55, 1.08, -0.47); body.add(headrest);
+      const doorTrim = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.42, 1.42), trim);
+      doorTrim.position.set(side * 0.91, 0.83, -0.05); body.add(doorTrim);
+    }
   }
   let lights = null;
   if (type === 'police') {
