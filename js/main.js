@@ -71,7 +71,12 @@ function populate() {
   }
   peds = createPedestrians(scene, 26);
   // A small local crowd makes the Social Plaza feel inhabited; models use CC0 rigged animations.
-  for (let i=0;i<8;i++) { const visitor=createPerson({shirt:[0x344f70,0x6e4b39,0x8b3e55,0xddd2bd][i%4],pants:[0x242b38,0x343b46][i%2],long:i%3===0}); const a=i*Math.PI/4; visitor.group.position.set(300+Math.cos(a)*17,0,300+Math.sin(a)*17); visitor.group.rotation.y=-a; scene.add(visitor.group); plazaVisitors.push(visitor); }
+  for (let i=0;i<8;i++) {
+    const visitor=createPerson({shirt:[0x344f70,0x6e4b39,0x8b3e55,0xddd2bd][i%4],pants:[0x242b38,0x343b46][i%2],long:i%3===0});
+    visitor.plazaAngle=i*Math.PI/4; visitor.plazaRadius=15+(i%3)*3; visitor.plazaSpeed=(i%2?1:-1)*(0.035+(i%3)*0.012);
+    visitor.group.position.set(300+Math.cos(visitor.plazaAngle)*visitor.plazaRadius,0,300+Math.sin(visitor.plazaAngle)*visitor.plazaRadius);
+    visitor.group.rotation.y=-visitor.plazaAngle; scene.add(visitor.group); plazaVisitors.push(visitor);
+  }
 }
 
 // ---------- missions ----------
@@ -311,7 +316,12 @@ function update(dt) {
     v.group.visible = Math.abs(v.group.position.x - p.x) < 150 && Math.abs(v.group.position.z - p.z) < 150;
   }
   updatePedestrians(peds, dt, p);
-  for (const visitor of plazaVisitors) animatePerson(visitor, 0, dt);
+  for (const visitor of plazaVisitors) {
+    visitor.plazaAngle += visitor.plazaSpeed * dt;
+    const x=300+Math.cos(visitor.plazaAngle)*visitor.plazaRadius, z=300+Math.sin(visitor.plazaAngle)*visitor.plazaRadius;
+    visitor.group.position.set(x,0,z); visitor.group.rotation.y=-visitor.plazaAngle+Math.PI/2;
+    animatePerson(visitor, Math.abs(visitor.plazaSpeed)*visitor.plazaRadius, dt);
+  }
   if (car && Math.abs(car.v) > 4) {
     for (const q of peds) {
       if (q.down <= 0 && Math.hypot(q.group.position.x - p.x, q.group.position.z - p.z) < car.rad + 0.6) {
