@@ -14,7 +14,7 @@ export function createSocial(onPlayers = () => {}) {
   const saveProfile = next => {
     profile = { name: String(next.name || DEFAULT_PROFILE.name).trim().slice(0,20) || DEFAULT_PROFILE.name, avatar: AVATARS.has(next.avatar) ? next.avatar : 'blue' };
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-    if (connected) publish({ online: true });
+    if (connected) publish({ online: wasInPlaza });
     return profile;
   };
   async function connect() {
