@@ -58,6 +58,7 @@ export const paint = c => colorCache[c] || (colorCache[c] = lambert({ color: c }
 
 export const osmRoads = [];
 export const osmPlaces = [];
+export const osmLandmarks = [];
 const buckets = new Map();
 function add(geo, material, x, y, z, ry = 0, cast = false) {
   if (ry) geo.rotateY(ry);
@@ -454,6 +455,7 @@ async function loadIslamabadOsm(M, onProgress) {
     const data = await response.json();
     const roadMat = M.road;
     osmPlaces.splice(0, osmPlaces.length, ...(data.places || []));
+    osmLandmarks.splice(0, osmLandmarks.length, ...(data.landmarks || []));
     let roadSegments = 0;
     const widths = { motorway: 28, trunk: 23, primary: 18, secondary: 13.5, tertiary: 10.5, residential: 7.8, unclassified: 7, service: 5.2, living_street: 5.5, track: 5 };
     const roadChunks = new Map();
