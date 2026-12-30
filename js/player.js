@@ -79,6 +79,19 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
   if (long) {
     part(cube(0.48, 0.52, 0.3), shirt, body, 0, 0.79, 0); // longer Pakistani kameez silhouette
     part(cube(0.035, 0.42, 0.025), 0xd7c9ad, body, 0, 1.04, 0.158);
+    // Tailored kameez placket, collar, cuff and hem seams.
+    part(cube(0.11, 0.22, 0.035), 0xd9d0bf, body, 0, 1.48, 0.17);
+    part(cube(0.16, 0.045, 0.045), 0xe4dac7, body, 0, 1.58, 0.16);
+    for (let i = 0; i < 3; i++) part(sphere(0.012), 0x292a30, body, 0, 1.43 - i * 0.1, 0.19);
+    part(cube(0.5, 0.045, 0.31), shirt, body, 0, 0.53, 0);
+    for (const side of [-1,1]) {
+      part(cube(0.19, 0.07, 0.19), shirt, body, side * 0.34, 1.23, 0);
+      part(cube(0.12, 0.055, 0.22), 0xd8cbb6, body, side * 0.39, 1.12, 0);
+    }
+  } else {
+    // Casual shirt seams, collar and hem give non-kameez characters a less toy-like silhouette.
+    part(cube(0.18, 0.055, 0.08), shirt, body, 0, 1.55, 0.12);
+    part(cube(0.47, 0.035, 0.22), shirt, body, 0, 1.08, 0);
   }
   // Neck, shaped head, ears, nose, eyes, brows and hair cap create a readable human face.
   part(capsule(0.075, 0.08), skin, body, 0, 1.63, 0);
