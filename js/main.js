@@ -435,6 +435,14 @@ async function init() {
   play.textContent = '▶ PLAY';
   play.addEventListener('click', async () => {
     $('start').hidden = true; $('hud').hidden = false; state.paused = false;
+    // Load the first real Islamabad OSM district after gameplay begins, not
+    // during the critical startup path. City loading yields between batches.
+    toast('Islamabad map loading in background...', 3);
+    setTimeout(() => {
+      city.streamOsm()
+        .then(() => toast('Islamabad road and building district loaded', 3))
+        .catch(error => { console.warn('Deferred Islamabad map load failed', error); toast('Map district unavailable; showcase city remains active', 3); });
+    }, 1200);
     try {
       audio = new (window.AudioContext || window.webkitAudioContext)();
       engine = tone('sawtooth', 50, 0); siren = tone('triangle', 700, 0);
