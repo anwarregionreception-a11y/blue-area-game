@@ -19,6 +19,7 @@
   <div id="sys">
     <button class="small" data-k="map">MAP</button>
     <button class="small" data-k="plaza" id="bplaza">PLAZA</button>
+    <button class="small" data-k="profile" id="bprofile">PROFILE</button>
     <button class="small" data-k="camera" id="cameraMode">3RD</button>
     <button class="small" data-k="pause">II</button>
   </div>
@@ -58,6 +59,31 @@
 </div>
 <div class="screen" id="paused" hidden><h1>PAUSED</h1><button class="menu" data-close="paused">RESUME</button></div>
 <div class="screen" id="mapscr" hidden><canvas id="big" width="800" height="800"></canvas><a id="mapcredit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a><button class="menu" data-close="mapscr">BACK</button></div>
+
+<div class="screen" id="profile" hidden>
+  <section class="profile-card">
+    <div class="profile-kicker">ISLAMABAD SOCIAL PLAZA</div>
+    <h2>PLAYER PROFILE</h2>
+    <label for="profileName">Display name</label>
+    <input id="profileName" maxlength="20" autocomplete="nickname" placeholder="Enter your player name">
+    <label for="profileAvatar">Avatar style</label>
+    <select id="profileAvatar">
+      <option value="blue">Capital Blue</option>
+      <option value="green">Margalla Green</option>
+      <option value="gold">Golden Islamabad</option>
+      <option value="red">Crimson Rider</option>
+    </select>
+    <div id="profileStatus">Offline profile — saved on this device.</div>
+    <div class="profile-roster-title">PLAYERS IN SOCIAL PLAZA</div>
+    <div id="onlinePlayers">No online players connected.</div>
+    <div class="profile-actions">
+      <button id="saveProfile">SAVE PROFILE</button>
+      <button id="connectOnline">CONNECT ONLINE</button>
+      <button class="menu" data-close="profile">BACK TO GAME</button>
+    </div>
+  </section>
+</div>
+
 <div id="rotate"><div>⟳</div>Phone ko aara (landscape) karein</div>
 <script type="module" src="js/main.js"></script>
 </body>
