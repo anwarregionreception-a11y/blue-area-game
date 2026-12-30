@@ -360,7 +360,7 @@ export function createVehicle(type, color = 0xf0eef5) {
     cfg.max = 27;
   }
   const vehicle = { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
-  if (type === 'rickshaw' || type === 'bike') attachImportedVehicle(vehicle, body);
+  if (type === 'rickshaw') attachImportedVehicle(vehicle, body);
   return vehicle;
 }
 
