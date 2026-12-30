@@ -280,12 +280,24 @@ function setButtons() {
 }
 
 // ---------- sound ----------
-let audio = null, hornOsc = null, engine = null, siren = null;
+let audio = null, hornOsc = null, engine = null, engineHarmonic = null, siren = null, ambience = null;
 function tone(type, freq, vol) {
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type; o.frequency.value = freq; g.gain.value = vol;
   o.connect(g).connect(audio.destination); o.start();
   return { o, g };
+}
+function startAmbience() {
+  if (!audio || ambience) return;
+  // Locally generated filtered road/wind bed; no network audio dependency.
+  const buffer = audio.createBuffer(1, audio.sampleRate * 2, audio.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * 0.22;
+  const source = audio.createBufferSource(); source.buffer = buffer; source.loop = true;
+  const filter = audio.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 260;
+  const gain = audio.createGain(); gain.gain.value = 0.012;
+  source.connect(filter).connect(gain).connect(audio.destination); source.start();
+  ambience = { source, filter, gain };
 }
 function horn(on) {
   if (!audio) return;
@@ -294,8 +306,16 @@ function horn(on) {
 }
 function updateSound() {
   if (!audio) return;
-  engine.g.gain.value = car && !state.paused ? 0.035 : 0;
-  if (car) engine.o.frequency.value = 45 + Math.abs(car.v) * 5;
+  const moving = !!car && !state.paused;
+  const rpm = moving ? Math.abs(car.v) : 0;
+  engine.g.gain.value = moving ? 0.028 + Math.min(0.045, rpm * 0.0014) : 0;
+  engine.o.frequency.value = 38 + rpm * 4.4;
+  engineHarmonic.g.gain.value = moving ? 0.008 + Math.min(0.018, rpm * 0.00055) : 0;
+  engineHarmonic.o.frequency.value = 76 + rpm * 8.8;
+  if (ambience) {
+    ambience.gain.gain.value = state.paused ? 0 : (car ? 0.014 + Math.min(0.026, rpm * 0.0008) : 0.009);
+    ambience.filter.frequency.value = car ? 220 + Math.min(950, rpm * 24) : 320;
+  }
   siren.g.gain.value = police.length && !state.paused ? 0.018 : 0;
   siren.o.frequency.value = performance.now() % 1000 < 500 ? 660 : 880;
 }
@@ -546,7 +566,11 @@ async function init() {
     }, 1200);
     try {
       audio = new (window.AudioContext || window.webkitAudioContext)();
-      engine = tone('sawtooth', 50, 0); siren = tone('triangle', 700, 0);
+      engine = tone('sawtooth', 50, 0);
+      engineHarmonic = tone('triangle', 100, 0);
+      siren = tone('triangle', 700, 0);
+      startAmbience();
+      audio.resume?.();
     } catch (e) { audio = null; }
     try {
       await document.documentElement.requestFullscreen();
