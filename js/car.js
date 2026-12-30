@@ -335,7 +335,7 @@ export function trafficLanes() {
       for (let i = 1; i < way.c.length; i++) {
         const a = way.c[i - 1], b = way.c[i];
         const mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2;
-        if (mx * mx + mz * mz > 14000 * 14000) continue;
+        if (mx * mx + mz * mz > 24000 * 24000) continue;
         const dx = b[0] - a[0], dz = b[1] - a[1], length = Math.hypot(dx, dz);
         if (length < 22 || length > 500) continue;
         const ux = dx / length, uz = dz / length;
