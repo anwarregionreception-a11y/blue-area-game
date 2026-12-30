@@ -30,7 +30,8 @@ export function createSocial(onPlayers = () => {}) {
         import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),
         import('https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js')
       ]);
-      const app = appSdk.initializeApp(config, 'BlueAreaNightsSocial');
+      const appName = 'BlueAreaNightsSocial';
+      const app = appSdk.getApps().find(item => item.name === appName) || appSdk.initializeApp(config, appName);
       const auth = authSdk.getAuth(app);
       const credential = await authSdk.signInAnonymously(auth);
       userId = credential.user.uid;
