@@ -10,7 +10,7 @@ function readProfile() {
 }
 export function createSocial(onPlayers = () => {}) {
   let profile = readProfile(), database = null, userId = null, playerRef = null, playersRef = null;
-  let dbApi = null, lastSent = 0, connected = false;
+  let dbApi = null, lastSent = 0, connected = false, wasInPlaza = false;
   const saveProfile = next => {
     profile = { name: String(next.name || DEFAULT_PROFILE.name).trim().slice(0,20) || DEFAULT_PROFILE.name, avatar: AVATARS.has(next.avatar) ? next.avatar : 'blue' };
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
@@ -38,7 +38,7 @@ export function createSocial(onPlayers = () => {}) {
       dbApi = dbSdk;
       playerRef = dbSdk.ref(database, 'rooms/social-plaza/players/' + userId);
       playersRef = dbSdk.ref(database, 'rooms/social-plaza/players');
-      await dbSdk.set(playerRef, { uid: userId, name: profile.name, avatar: profile.avatar, x: 300, z: 330, rotation: 0, online: true, lastSeen: dbSdk.serverTimestamp() });
+      await dbSdk.set(playerRef, { uid: userId, name: profile.name, avatar: profile.avatar, x: 300, z: 330, rotation: 0, online: false, lastSeen: dbSdk.serverTimestamp() });
       await dbSdk.onDisconnect(playerRef).remove();
       dbSdk.onValue(playersRef, snapshot => {
         const all = snapshot.val() || {};
@@ -57,9 +57,16 @@ export function createSocial(onPlayers = () => {}) {
     dbApi.update(playerRef, { name: profile.name, avatar: profile.avatar, ...extra, online: true, lastSeen: dbApi.serverTimestamp() }).catch(e => console.warn('Presence update failed', e));
   }
   function updatePosition(position, inPlaza, now = Date.now()) {
-    if (!connected || !inPlaza || now - lastSent < 900) return;
+    if (!connected) return;
+    if (!inPlaza) {
+      if (wasInPlaza) publish({ online: false });
+      wasInPlaza = false;
+      return;
+    }
+    if (now - lastSent < 900) return;
     lastSent = now;
-    publish({ x: Number(position.x) || 300, z: Number(position.z) || 330, rotation: Number(position.rotation) || 0 });
+    wasInPlaza = true;
+    publish({ x: Number(position.x) || 300, z: Number(position.z) || 330, rotation: Number(position.rotation) || 0, online: true });
   }
   return { getProfile: () => ({ ...profile }), saveProfile, connect, updatePosition, get connected() { return connected; } };
 }
