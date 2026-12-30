@@ -1,5 +1,6 @@
 // Procedural vehicles (sedan, hatchback, police, rickshaw, motorcycle), driving physics and traffic AI.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, paint, hits, halfW, signals, HZ, VX, osmRoads } from './city.js';
 
@@ -20,6 +21,27 @@ function materials() {
   });
 }
 const paints = {};
+// CC0 realistic sedan exterior, loaded once and shared by sedan traffic/player cars.
+const vehicleLoader = new GLTFLoader();
+let realisticSedanPromise = null;
+function attachRealisticSedan(v, body) {
+  if (!realisticSedanPromise) realisticSedanPromise = vehicleLoader.loadAsync('https://mint.gg/free-3d-models/download/black-sedan-car.glb');
+  realisticSedanPromise.then(gltf => {
+    if (v.disposed) return;
+    const model = gltf.scene.clone(true);
+    const bounds = new THREE.Box3().setFromObject(model);
+    const length = Math.max(0.1, bounds.max.z - bounds.min.z);
+    const scale = 4.45 / length;
+    model.scale.setScalar(scale);
+    model.position.set(0, 0.36 - bounds.min.y * scale, 0);
+    model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    // Replace only the procedural exterior and wheel shells; keep the local RHD cabin controls.
+    if (body.children[0]) body.children[0].visible = false;
+    for (const w of v.wheels) w.spin.visible = false;
+    v.group.add(model);
+    v.realisticModel = model;
+  }).catch(error => console.warn('CC0 sedan model unavailable; detailed procedural sedan fallback active.', error));
+}
 const gloss = c => paints[c] || (paints[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.28, metalness: 0.32 }));
 
 // collect parts per material, then merge: a detailed vehicle costs only a few draw calls
@@ -240,7 +262,9 @@ export function createVehicle(type, color = 0xf0eef5) {
     }
     cfg.max = 27;
   }
-  return { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
+  const vehicle = { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
+  if (type === 'sedan') attachRealisticSedan(vehicle, body);
+  return vehicle;
 }
 
 export function place(v, x, z, a) {
