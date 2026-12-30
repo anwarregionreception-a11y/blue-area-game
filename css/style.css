@@ -112,3 +112,5 @@ li span{color:#ffe29a}
 #bar{position:absolute;left:clamp(18px,4vw,48px);right:clamp(18px,4vw,48px);bottom:0;width:auto;height:2px;border:0;border-radius:0;background:#fff2}
 #bar i{background:linear-gradient(90deg,#238ed5,#f0cb78);box-shadow:0 0 12px #5abaff}
 @media(max-width:560px){#start{padding:18px}.menu-top{font-size:7px}.menu-status{padding:6px 8px}.menu-brand{gap:10px}.menu-bottom{align-items:flex-start;flex-direction:column;gap:12px}.menu-copy p{font-size:10px}.menu-actions{width:100%}#play{width:100%;min-width:0;height:44px}.menu-footer{font-size:6px;letter-spacing:.8px}}
+
+#sys #bplaza{border-color:rgba(224,190,116,.72);color:#f4d28c;background:linear-gradient(145deg,#183d5aee,#07182eee);font-weight:900;letter-spacing:1px}
