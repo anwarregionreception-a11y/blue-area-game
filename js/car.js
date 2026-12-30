@@ -114,8 +114,24 @@ function wheel(r, w) {
     for (let i = 0; i < 3; i++) parts.push(tinted(new THREE.BoxGeometry(w + 0.05, r * 1.12, r * 0.11).rotateX(i * Math.PI / 3), 0x17161d));
     wheelCache[key] = mergeGeometries(parts);
   }
-  wheelMat = wheelMat || new THREE.MeshLambertMaterial({ vertexColors: true });
-  return new THREE.Mesh(wheelCache[key], wheelMat);
+  wheelMat = wheelMat || new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.76, metalness: 0.12 });
+  const assembly = new THREE.Group();
+  const tyre = new THREE.Mesh(wheelCache[key], wheelMat);
+  assembly.add(tyre);
+  // Raised sidewall ring and six small alloy fasteners make wheels read better at close range.
+  const sideMat = new THREE.MeshStandardMaterial({ color: 0x24262b, roughness: 0.92 });
+  const alloyMat = new THREE.MeshStandardMaterial({ color: 0xc4cbd1, metalness: 0.82, roughness: 0.28 });
+  for (const side of [-1, 1]) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r * 0.61, Math.max(0.012, r * 0.035), 5, 18), alloyMat);
+    ring.rotation.y = Math.PI / 2; ring.position.x = side * (w * 0.53); assembly.add(ring);
+    for (let bolt = 0; bolt < 6; bolt++) {
+      const a = bolt * Math.PI / 3;
+      const stud = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.018, r * 0.045), 6, 5), sideMat);
+      stud.position.set(side * (w * 0.57), Math.sin(a) * r * 0.38, Math.cos(a) * r * 0.38);
+      assembly.add(stud);
+    }
+  }
+  return assembly;
 }
 
 function carBody(b, color, hatch, variant = 'generic') {
