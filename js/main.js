@@ -9,13 +9,12 @@ import { createSocial } from './social.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.0;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x07182b, 150, 900);
@@ -25,6 +24,7 @@ const sun = new THREE.DirectionalLight(0xd7e5f5, 1.55);
 const SUN = new THREE.Vector3(-45, 55, 25);
 sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.radius = 3;
 Object.assign(sun.shadow.camera, { left: -55, right: 55, top: 55, bottom: -55, near: 1, far: 180 });
 sun.shadow.bias = -0.0008;
 sun.shadow.normalBias = 0.05;
@@ -280,7 +280,7 @@ function setButtons() {
 }
 
 // ---------- sound ----------
-let audio = null, hornOsc = null, engine = null, engineHarmonic = null, siren = null, ambience = null;
+let audio = null, hornOsc = null, hornOsc2 = null, engine = null, engineHarmonic = null, siren = null, ambience = null, nextTrafficHorn = 0;
 function tone(type, freq, vol) {
   const o = audio.createOscillator(), g = audio.createGain();
   o.type = type; o.frequency.value = freq; g.gain.value = vol;
@@ -301,8 +301,26 @@ function startAmbience() {
 }
 function horn(on) {
   if (!audio) return;
-  if (on && !hornOsc) hornOsc = tone('square', car ? car.horn : 400, 0.07);
-  else if (!on && hornOsc) { hornOsc.o.stop(); hornOsc = null; }
+  if (on && !hornOsc) {
+    const base = car ? car.horn : 400;
+    hornOsc = tone('square', base, 0.055);
+    hornOsc2 = tone('triangle', base * 1.19, 0.035);
+  } else if (!on && hornOsc) {
+    hornOsc.o.stop(); hornOsc2?.o.stop(); hornOsc = null; hornOsc2 = null;
+  }
+}
+function ambientTrafficHorn() {
+  if (!audio || state.paused) return;
+  const now = audio.currentTime, base = [350,390,425,465][Math.floor(Math.random()*4)];
+  const gain = audio.createGain();
+  gain.gain.setValueAtTime(0.0001,now);
+  gain.gain.exponentialRampToValueAtTime(0.018,now+0.045);
+  gain.gain.exponentialRampToValueAtTime(0.0001,now+0.52);
+  const a=audio.createOscillator(), b=audio.createOscillator();
+  a.type='sawtooth'; b.type='triangle'; a.frequency.value=base; b.frequency.value=base*1.2;
+  const filter=audio.createBiquadFilter(); filter.type='lowpass'; filter.frequency.value=1450;
+  a.connect(filter); b.connect(filter); filter.connect(gain).connect(audio.destination);
+  a.start(now); b.start(now); a.stop(now+0.55); b.stop(now+0.55);
 }
 function updateSound() {
   if (!audio) return;
@@ -318,6 +336,11 @@ function updateSound() {
   }
   siren.g.gain.value = police.length && !state.paused ? 0.018 : 0;
   siren.o.frequency.value = performance.now() % 1000 < 500 ? 660 : 880;
+  const now = performance.now();
+  if (!state.paused && now > nextTrafficHorn) {
+    if (Math.random() < 0.72) ambientTrafficHorn();
+    nextTrafficHorn = now + 6500 + Math.random() * 8500;
+  }
 }
 
 // ---------- update ----------
