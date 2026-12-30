@@ -360,28 +360,65 @@ function streetFurniture(M) {
 }
 
 function landmarks(M) {
-  // Centaurus: three tapered towers over a shopping podium
-  const cx = -666, cz = -99; // OSM-aligned Centaurus Mall coordinates
-  box(76, 10, 34, M.shop, cx, 5, cz, true, 9);
-  box(78, 0.8, 36, M.curb, cx, 10.3, cz);
-  [[-24, 62], [0, 74], [24, 62]].forEach(([dx, h]) => {
-    add(boxGeo(14, h, 15, 12.8), M.facades[4], cx + dx, 10 + h / 2, cz, 0, true);
-    for (const s of [-1, 1]) box(0.5, h, 0.5, M.cyan, cx + dx + s * 7.2, 10 + h / 2, cz + 7.7);
-    add(new THREE.CylinderGeometry(7.5, 8.5, 3, 16), M.white, cx + dx, 11.5 + h, cz);
-    box(14.5, 0.5, 15.5, M.cyan, cx + dx, 10 + h, cz);
-  });
-  box(64, 4, 9, M.facades[1], cx, 60, cz, true, 8);
-  sign('THE CENTAURUS', '#4fd8ff', 34, cx, 16, cz + 18.3, 0);
-  solid(cx, cz, 76, 34);
-  // Faisal Mosque: folded tent roof and four slim minarets, beyond the city
-  const mx = -1844, mz = -2527, white = paint(0xf6f1fa); // Faisal Mosque OSM-aligned
-  box(120, 3, 90, paint(0xd8d0e0), mx, 1.5, mz);
-  add(new THREE.ConeGeometry(38, 36, 4, 1), white, mx, 21, mz, Math.PI / 4, true);
-  for (let k = 0; k < 4; k++) add(new THREE.ConeGeometry(14, 26, 3, 1), white, mx + Math.cos(k * Math.PI / 2) * 22, 16, mz + Math.sin(k * Math.PI / 2) * 22, -k * Math.PI / 2);
-  for (const a of [-1, 1]) for (const b of [-1, 1]) {
-    const x = mx + a * 48, z = mz + b * 34;
-    cyl(1.3, 2.6, 62, 8, white, x, 34, z); cyl(3, 3, 1.4, 8, white, x, 50, z); cyl(0, 1.3, 14, 8, white, x, 72, z);
+  // Centaurus Mall: three stepped glass towers, illuminated mullions and a broad retail podium.
+  const cx=-666, cz=-99;
+  const tower=(dx,h,w)=>{
+    add(boxGeo(w,h,15,8.5),M.facades[4],cx+dx,10+h/2,cz,0,true);
+    for(const side of [-1,1]){
+      box(0.42,h,0.42,M.cyan,cx+dx+side*(w/2-0.2),10+h/2,cz+7.72,true);
+      box(0.28,h,0.28,M.cyan,cx+dx+side*(w/2-0.2),10+h/2,cz-7.72,true);
+    }
+    for(let floor=1;floor<h/4;floor++) box(w+0.15,0.16,15.25,M.curb,cx+dx,10+floor*4,cz,true);
+    for(const face of [-1,1]) for(let col=-1;col<=1;col++) box(0.12,h-3,0.08,M.cyan,cx+dx+col*(w/3),10+h/2,cz+face*7.62,true);
+    box(w+0.8,0.75,16.2,M.cyan,cx+dx,10+h,cz,true);
+    add(new THREE.CylinderGeometry(w*0.49,w*0.52,2.2,20),M.white,cx+dx,11+h,cz);
+  };
+  box(82,10,42,M.shop,cx,5,cz,true,7);
+  box(84,0.9,44,M.curb,cx,10.2,cz,true);
+  box(82,2.4,1.2,M.dark,cx,3.4,cz+21.2,true);
+  for(let bay=0;bay<12;bay++){
+    const x=cx-37+bay*6.7;
+    box(5.6,4.2,0.16,M.facades[1],x,5.4,cz+21.9,true);
+    box(5.8,0.22,0.5,M.cyan,x,7.6,cz+21.7,true);
   }
+  tower(-25,66,14); tower(0,78,15); tower(25,66,14);
+  box(70,4,10,M.facades[1],cx,12,cz-22,true,7);
+  sign('THE CENTAURUS','#4fd8ff',34,cx,16,cz+22.1,0);
+  solid(cx,cz,84,44);
+
+  // Faisal Mosque: central tent roof, prayer hall, landscaped court and four minarets.
+  const mx=-1844,mz=-2527,white=paint(0xf6f1fa),stone=paint(0xd8d0e0);
+  box(142,2.2,112,stone,mx,1.1,mz,true);
+  box(112,0.9,84,paint(0xeee9e0),mx,2.65,mz,true);
+  box(82,17,58,white,mx,11.4,mz,true);
+  box(84,11,1,M.facades[1],mx,10.7,mz+29.2,true);
+  box(84,11,1,M.facades[1],mx,10.7,mz-29.2,true);
+  for(let col=-5;col<=5;col++){
+    const x=mx+col*7.2;
+    box(0.24,10.5,0.2,M.curb,x,10.6,mz+29.8,true);
+    box(0.24,10.5,0.2,M.curb,x,10.6,mz-29.8,true);
+  }
+  add(new THREE.ConeGeometry(39,38,4,1),white,mx,29,mz,Math.PI/4,true);
+  box(10,1.2,10,M.curb,mx,47.8,mz,true);
+  for(let k=0;k<4;k++){
+    const a=k*Math.PI/2,x=mx+Math.cos(a)*22,z=mz+Math.sin(a)*22;
+    add(new THREE.ConeGeometry(4.2,25,4,1),white,x,17.5,z,-Math.PI/4,true);
+  }
+  for(const sx of [-1,1]) for(const sz of [-1,1]){
+    const x=mx+sx*57,z=mz+sz*43;
+    box(5,1.5,5,stone,x,3,z,true);
+    cyl(1.25,1.7,61,12,white,x,34.2,z,true);
+    cyl(1.55,1.55,1,12,M.curb,x,53,z,true);
+    cyl(1.9,1.9,1,12,white,x,55,z,true);
+    cyl(0.8,1,9,10,white,x,60,z,true);
+    add(new THREE.ConeGeometry(0.85,3.4,10),white,x,66.2,z,0,true);
+  }
+  for(let i=-5;i<=5;i++){
+    box(0.18,0.08,92,M.curb,mx+i*11,2.25,mz,true);
+    box(132,0.08,0.18,M.curb,mx,2.25,mz+i*8.2,true);
+  }
+  box(4,2.4,48,M.white,mx-72,1.2,mz,true);
+  box(4,2.4,48,M.white,mx+72,1.2,mz,true);
   // Margalla Hills: two ridges
   const hill = (color, z, hmin, hmax, step, r) => {
     const m = lambert({ color, flatShading: true });
