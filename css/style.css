@@ -114,3 +114,17 @@ li span{color:#ffe29a}
 @media(max-width:560px){#start{padding:18px}.menu-top{font-size:7px}.menu-status{padding:6px 8px}.menu-brand{gap:10px}.menu-bottom{align-items:flex-start;flex-direction:column;gap:12px}.menu-copy p{font-size:10px}.menu-actions{width:100%}#play{width:100%;min-width:0;height:44px}.menu-footer{font-size:6px;letter-spacing:.8px}}
 
 #sys #bplaza{border-color:rgba(224,190,116,.72);color:#f4d28c;background:linear-gradient(145deg,#183d5aee,#07182eee);font-weight:900;letter-spacing:1px}
+
+
+/* Player profile and Social Plaza panel */
+.profile-card{width:min(520px,92vw);max-height:88vh;overflow:auto;padding:28px;border:1px solid rgba(132,190,232,.35);border-radius:20px;background:linear-gradient(145deg,rgba(10,24,44,.97),rgba(24,18,47,.97));box-shadow:0 24px 90px #000b;color:#eef5ff}
+.profile-kicker{font-size:10px;letter-spacing:3px;color:#e6c47b;margin-bottom:8px}
+.profile-card h2{font-size:25px;letter-spacing:2px;margin:0 0 20px}
+.profile-card label{display:block;margin:12px 0 6px;color:#9eb4cd;font-size:12px}
+.profile-card input,.profile-card select{box-sizing:border-box;width:100%;padding:13px 14px;border:1px solid #45617d;border-radius:10px;background:#101e32;color:#fff;font:inherit}
+#profileStatus{margin:15px 0;padding:12px;border-radius:10px;background:#0b1b2d;color:#a9c5dc;font-size:12px;line-height:1.5}
+.profile-roster-title{margin:18px 0 8px;color:#d7bd7e;font-size:11px;letter-spacing:1.5px}
+#onlinePlayers{max-height:130px;overflow:auto;padding:10px;border-radius:10px;background:#0a1728;color:#dbe7f4;font-size:13px;line-height:1.8}
+.profile-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
+.profile-actions button{flex:1;min-width:130px;padding:12px;border:1px solid #8d7548;border-radius:9px;background:linear-gradient(120deg,#203d5b,#26314b);color:#f7e3b4;font-weight:800}
+.profile-actions button.menu{background:#151c2a;border-color:#52637a}
