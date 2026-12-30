@@ -140,14 +140,17 @@ function carBody(b, color, hatch, variant = 'generic') {
     ? [[-1.55,0.38],[1.55,0.38],[1.62,0.68],[1.52,0.9],[0.72,0.98],[-1.42,0.98],[-1.58,0.68]]
     : variant === 'alto'
     ? [[-1.72,0.38],[1.72,0.38],[1.82,0.72],[1.68,0.92],[0.85,1.02],[-1.72,1.04],[-1.8,0.7]]
+    : variant === 'corolla' ? [[-2.2,0.38],[2.2,0.38],[2.28,0.7],[2.12,0.91],[1.55,1.0],[-1.45,1.02],[-2.18,0.96],[-2.26,0.65]]
     : hatch ? [[-1.75, 0.38], [1.75, 0.38], [1.82, 0.72], [1.68, 0.92], [0.85, 1.02], [-1.72, 1.04], [-1.8, 0.7]]
     : [[-2.2, 0.38], [2.2, 0.38], [2.28, 0.7], [2.1, 0.88], [0.95, 1.0], [-1.45, 1.02], [-2.18, 0.96], [-2.26, 0.65]];
   const glass = variant === 'mehran'
     ? [[-1.35,0.98],[0.78,0.98],[0.18,1.48],[-1.2,1.5]]
+    : variant === 'corolla' ? [[-1.58,1.0],[1.48,1.0],[0.75,1.58],[-1.12,1.58]]
     : hatch ? [[-1.7, 1.02], [0.92, 1.02], [0.3, 1.62], [-1.5, 1.66]]
     : [[-1.55, 1.0], [1.02, 1.0], [0.3, 1.54], [-0.85, 1.56]];
   const roof = variant === 'mehran'
     ? [[-1.2,1.48],[0.2,1.46],[0.08,1.58],[-1.12,1.6]]
+    : variant === 'corolla' ? [[-1.12,1.58],[0.75,1.58],[0.58,1.72],[-0.98,1.72]]
     : hatch ? [[-1.55, 1.62], [0.35, 1.6], [0.15, 1.74], [-1.45, 1.77]]
     : [[-0.95, 1.52], [0.38, 1.5], [0.15, 1.64], [-0.75, 1.66]];
   b.profile(lower, W, p);
@@ -176,6 +179,18 @@ function carBody(b, color, hatch, variant = 'generic') {
   b.box(0.7, 0.025, 0.035, m.chrome, 0, 1.04, 0.63);
   b.box(0.7, 0.18, 0.06, m.chrome, 0, 0.72, F);                                      // grille
   b.box(0.66, 0.05, 0.08, m.black, 0, 0.72, F + 0.005);
+  // Corolla-inspired front fascia: layered grille bars, bonnet crease and fog lamps.
+  if (variant === 'corolla') {
+    for (let i = 0; i < 3; i++) b.box(0.62, 0.018, 0.018, m.chrome, 0, 0.69 + i * 0.045, F + 0.045);
+    for (const side of [-1,1]) {
+      b.box(0.22,0.11,0.045,m.black,side*0.69,0.56,F+0.08);
+      b.cyl(0.055,0.025,m.chrome,side*0.69,0.56,F+0.11,'z',12);
+      b.box(0.08,0.045,0.12,m.chrome,side*0.72,0.91,-1.95);
+      b.box(0.34,0.045,0.035,m.chrome,side*0.54,1.005,-0.92);
+    }
+    b.box(1.3,0.035,0.025,m.chrome,0,0.99,-1.96);
+    b.box(1.25,0.035,0.025,m.chrome,0,0.96,1.88);
+  }
   b.box(0.62, 0.22, 0.02, m.plate, 0, 0.5, F + 0.06);
   b.box(0.62, 0.22, 0.02, m.plate, 0, 0.72, R - 0.07);
   b.cyl(0.07, 0.25, m.chrome, -0.55, 0.34, R + 0.05, 'z', 8);                        // exhaust
@@ -193,6 +208,11 @@ function carBody(b, color, hatch, variant = 'generic') {
     for (const side of [-1,1]) b.box(0.055,0.07,1.45,m.black,side*0.72,1.72,-0.35);
     b.box(0.62,0.08,0.045,m.black,0,0.75,1.83);
     b.box(0.58,0.045,0.035,m.chrome,0,0.83,1.83);
+    for (const side of [-1,1]) {
+      b.box(0.12,0.12,0.06,m.black,side*0.78,0.58,1.82);
+      b.box(0.08,0.06,0.035,m.chrome,side*0.78,0.6,1.86);
+      b.box(0.04,0.24,0.04,m.black,side*0.74,1.66,-0.35);
+    }
   }
 }
 
@@ -228,13 +248,26 @@ export function createVehicle(type, color = 0xf0eef5) {
   } else if (type === 'bike') {
     const p = gloss(color);
     b.profile([[-0.2, 0.62], [0.45, 0.62], [0.55, 0.95], [0.15, 1.02], [-0.15, 0.88]], 0.36, p); // tank
-    b.box(0.3, 0.14, 0.75, m.black, 0, 0.9, -0.45);                                  // seat
+    b.box(0.3, 0.14, 0.75, m.black, 0, 0.9, -0.45);                                  // long CD70 seat
     b.box(0.26, 0.3, 0.45, m.chrome, 0, 0.5, 0.05);                                  // engine
+    // CD70 commuter-bike details: rounded tank, side covers, chain case and chrome mudguards.
+    b.profile([[-0.12,0.78],[0.42,0.78],[0.5,0.94],[0.34,1.08],[-0.08,1.03]],0.4,p);
+    for (const side of [-1,1]) {
+      b.box(0.22,0.2,0.36,p,side*0.2,0.68,-0.55);
+      b.box(0.045,0.09,0.62,m.chrome,side*0.16,0.4,-0.12);
+      b.box(0.035,0.22,0.22,m.chrome,side*0.17,0.45,0.12);
+    }
+    b.cyl(0.055,0.72,m.chrome,0,0.36,-0.45,'z',10);
+    b.cyl(0.035,0.58,m.chrome,0,0.68,0.83,'z',10);
+    b.box(0.36,0.08,0.08,m.black,0,1.18,0.54);
     b.cyl(0.07, 0.95, m.chrome, 0.2, 0.42, -0.45, 'z');                              // silencer
     b.box(0.2, 0.1, 0.4, p, 0, 0.82, -0.9);
     for (const s of [-1, 1]) b.box(0.05, 0.85, 0.07, m.chrome, s * 0.11, 0.7, 0.72, -0.42);
     b.cyl(0.035, 0.7, m.black, 0, 1.18, 0.55, 'x');
-    b.cyl(0.13, 0.14, m.head, 0, 1.0, 0.72, 'z');
+    b.cyl(0.16, 0.16, m.chrome, 0, 1.0, 0.72, 'z', 16);
+    b.cyl(0.12, 0.12, m.head, 0, 1.0, 0.78, 'z', 16);
+    b.cyl(0.42,0.42,m.chrome,0,0.36,0.9,'z',16);
+    b.cyl(0.42,0.42,m.chrome,0,0.36,-0.82,'z',16);
     b.box(0.16, 0.1, 0.06, m.tail, 0, 0.82, -1.11);
     b.box(0.3, 0.14, 0.02, m.plate, 0, 0.66, -1.12);
     addWheel(0, 0.36, 0.9, 0.36, 0.14, true);
@@ -242,7 +275,8 @@ export function createVehicle(type, color = 0xf0eef5) {
     cfg = { max: 34, acc: 17, len: 2.2, rad: 0.55, horn: 520, seat: 'bike' };
   } else {
     const hatch = ['hatch','alto','mehran'].includes(type);
-    carBody(b, type === 'police' ? 0xf4f4f8 : color, hatch, type === 'alto' || type === 'mehran' ? type : 'generic');
+    const variant = type === 'sedan' || type === 'police' ? 'corolla' : type === 'alto' || type === 'mehran' ? type : 'generic';
+    carBody(b, type === 'police' ? 0xf4f4f8 : color, hatch, variant);
     const zf = type === 'mehran' ? 1.08 : hatch ? 1.22 : 1.45, zr = type === 'mehran' ? -1.08 : hatch ? -1.2 : -1.45;
     for (const s of [-1, 1]) {
       addWheel(s * 0.94, 0.37, zf, 0.37, 0.26, true);
@@ -326,7 +360,6 @@ export function createVehicle(type, color = 0xf0eef5) {
     cfg.max = 27;
   }
   const vehicle = { type, group: root, body, wheels, steer, lights, ...cfg, v: 0, a: 0, turn: 0, mode: 'parked' };
-  if (type === 'sedan') attachRealisticSedan(vehicle, body);
   if (type === 'rickshaw' || type === 'bike') attachImportedVehicle(vehicle, body);
   return vehicle;
 }
