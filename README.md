@@ -18,7 +18,7 @@ It is an original game. It uses no Rockstar or GTA names, art or assets.
 ## Features
 - Blue Area showcase environment plus a build-time OpenStreetMap extract for Islamabad Capital Territory roads and building footprints
 - Chai dhaba, Centaurus, Faisal Mosque, Daman-e-Koh, Bhara Kahu, Margalla Hills, sunset sky and shadows
-- Sedan, hatchback, rickshaw, motorcycle and police car with rolling and steering wheels; number plate ICT-786
+- Sedan, modern Alto-inspired hatchback, separate classic Mehran-inspired hatchback, rickshaw, motorcycle and police car with rolling and steering wheels; number plate ICT-786. Alto/Mehran are original procedural game designs, not licensed factory models.
 - Left-hand traffic on OSM road segments, showcase traffic signals, pedestrians, wanted stars and police chase
 - First-person cockpit and third-person driving cameras
 - Missions: chai delivery, car delivery, timed Centaurus run
@@ -73,4 +73,4 @@ The OSM collision layer uses a spatial grid, and road geometry is batched by map
 ```
 
 Do not publish service-account credentials or private keys in the APK. The Firebase web config is a client config; protect the database with the rules above and enable App Check before public launch.
-- CC0 imported vehicle assets currently include a generic black sedan, a South Asian green/yellow auto-rickshaw and a generic street motorcycle. These are not Toyota Corolla, Suzuki Alto or Honda CD70 licensed brand models; branded models still require suitable model files and licensing verification.
+- CC0 imported vehicle assets currently include a generic black sedan, a South Asian green/yellow auto-rickshaw and a generic street motorcycle. Corolla/Alto/Mehran/CD70-inspired variants are original procedural designs, not manufacturer-authorized exact replicas. Only use third-party model files when their licence explicitly permits commercial redistribution and modification.
