@@ -55,7 +55,7 @@ function part(g, color, parent, x, y, z) {
 }
 const joint = (parent, x, y, z) => { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; };
 
-export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a62, hair = 0x17100e, long = false, shadow = false } = {}) {
+export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a62, hair = 0x17100e, long = false, shadow = false, cap = false, vest = false, dupatta = false } = {}) {
   const root = new THREE.Group(), body = joint(root, 0, 0, 0), legs = [], arms = [];
   const top = long ? shirt : pants;
   for (const s of [-1, 1]) {
@@ -76,6 +76,8 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
   }
   part(cube(0.44, 0.14, 0.26), top, body, 0, 0.97, 0);
   const torso = part(capsule(0.23, 0.32), shirt, body, 0, 1.3, 0); torso.scale.set(1.04,1.02,0.68);
+  if (vest) { part(cube(0.34,0.43,0.045),0x263345,body,0,1.27,0.18); }
+  if (dupatta) { part(cube(0.18,0.42,0.055),shirt,body,0.27,1.3,0.13); part(cube(0.42,0.055,0.09),shirt,body,0.06,1.5,0.1); }
   if (long) {
     part(cube(0.48, 0.52, 0.3), shirt, body, 0, 0.79, 0); // longer Pakistani kameez silhouette
     part(cube(0.035, 0.42, 0.025), 0xd7c9ad, body, 0, 1.04, 0.158);
@@ -104,6 +106,7 @@ export function createPerson({ shirt = 0x1d1b26, pants = 0x34456b, skin = 0xc68a
   const nose=part(sphere(0.035),skin,body,0,1.79,0.158); nose.scale.set(0.7,0.85,1.2);
   const h = part(sphere(0.172), hair, body, 0, 1.91, -0.025); h.scale.set(1.02,0.66,1.02);
   part(sphere(0.09),hair,body,0,1.86,-0.13);
+  if (cap) { const capMat=paint(0xeee8dc); part(new THREE.CylinderGeometry(0.13,0.15,0.095,12),capMat,body,0,1.99,-0.005); part(new THREE.CylinderGeometry(0.16,0.16,0.025,12),capMat,body,0,1.94,0); }
   if (shadow) root.traverse(o => { o.castShadow = !!o.isMesh; });
   const person = { group: root, body, legs, arms, phase: Math.random() * 6, mixer: null, model: null };
   attachWalker(person);
