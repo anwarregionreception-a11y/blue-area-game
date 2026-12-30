@@ -47,3 +47,30 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 - The APK build has passed, but the game still needs testing on a physical Android phone.
 
 The OSM collision layer uses a spatial grid, and road geometry is batched by map chunk to reduce mobile rendering and collision costs.
+
+
+## Full Islamabad coverage and Social Plaza profiles
+- The OSM build extract uses the Islamabad Capital Territory administrative boundary (relation 358002) and includes named place nodes, all available road classes, and up to 18,000 building footprints. The game renders the complete projected ICT radius in the full map; mobile performance must be checked on a physical device.
+- Player display name and avatar style are saved locally on the device.
+- Live Social Plaza presence uses Firebase Realtime Database and Firebase Anonymous Authentication. To enable it, create a Firebase Web app, enable **Authentication → Anonymous**, create a **Realtime Database**, and copy the Web app config into `assets/data/firebase-config.json` (replace the empty `{}` placeholder).
+- Realtime Database rules for authenticated per-player presence:
+
+```json
+{
+  "rules": {
+    "rooms": {
+      "social-plaza": {
+        "players": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+Do not publish service-account credentials or private keys in the APK. The Firebase web config is a client config; protect the database with the rules above and enable App Check before public launch.
+- CC0 imported vehicle assets currently include a generic black sedan, a South Asian green/yellow auto-rickshaw and a generic street motorcycle. These are not Toyota Corolla, Suzuki Alto or Honda CD70 licensed brand models; branded models still require suitable model files and licensing verification.
