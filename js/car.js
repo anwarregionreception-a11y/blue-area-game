@@ -118,16 +118,21 @@ function wheel(r, w) {
   return new THREE.Mesh(wheelCache[key], wheelMat);
 }
 
-function carBody(b, color, hatch) {
+function carBody(b, color, hatch, variant = 'generic') {
   const m = materials(), p = gloss(color), W = 1.9;
-  const lower = hatch
-    ? [[-1.75, 0.38], [1.75, 0.38], [1.82, 0.72], [1.68, 0.92], [0.85, 1.02], [-1.72, 1.04], [-1.8, 0.7]]
+  const lower = variant === 'mehran'
+    ? [[-1.55,0.38],[1.55,0.38],[1.62,0.68],[1.52,0.9],[0.72,0.98],[-1.42,0.98],[-1.58,0.68]]
+    : variant === 'alto'
+    ? [[-1.72,0.38],[1.72,0.38],[1.82,0.72],[1.68,0.92],[0.85,1.02],[-1.72,1.04],[-1.8,0.7]]
+    : hatch ? [[-1.75, 0.38], [1.75, 0.38], [1.82, 0.72], [1.68, 0.92], [0.85, 1.02], [-1.72, 1.04], [-1.8, 0.7]]
     : [[-2.2, 0.38], [2.2, 0.38], [2.28, 0.7], [2.1, 0.88], [0.95, 1.0], [-1.45, 1.02], [-2.18, 0.96], [-2.26, 0.65]];
-  const glass = hatch
-    ? [[-1.7, 1.02], [0.92, 1.02], [0.3, 1.62], [-1.5, 1.66]]
+  const glass = variant === 'mehran'
+    ? [[-1.35,0.98],[0.78,0.98],[0.18,1.48],[-1.2,1.5]]
+    : hatch ? [[-1.7, 1.02], [0.92, 1.02], [0.3, 1.62], [-1.5, 1.66]]
     : [[-1.55, 1.0], [1.02, 1.0], [0.3, 1.54], [-0.85, 1.56]];
-  const roof = hatch
-    ? [[-1.55, 1.62], [0.35, 1.6], [0.15, 1.74], [-1.45, 1.77]]
+  const roof = variant === 'mehran'
+    ? [[-1.2,1.48],[0.2,1.46],[0.08,1.58],[-1.12,1.6]]
+    : hatch ? [[-1.55, 1.62], [0.35, 1.6], [0.15, 1.74], [-1.45, 1.77]]
     : [[-0.95, 1.52], [0.38, 1.5], [0.15, 1.64], [-0.75, 1.66]];
   b.profile(lower, W, p);
   b.profile(glass, W - 0.22, m.glass);
@@ -158,6 +163,21 @@ function carBody(b, color, hatch) {
   b.box(0.62, 0.22, 0.02, m.plate, 0, 0.5, F + 0.06);
   b.box(0.62, 0.22, 0.02, m.plate, 0, 0.72, R - 0.07);
   b.cyl(0.07, 0.25, m.chrome, -0.55, 0.34, R + 0.05, 'z', 8);                        // exhaust
+  if (variant === 'mehran') {
+    // Original compact, squared-off 1990s city-hatch styling; no third-party model.
+    for (const side of [-1,1]) {
+      b.box(0.055,0.16,0.34,m.black,side*0.91,0.78,1.52);
+      b.box(0.045,0.13,0.32,m.chrome,side*0.91,0.79,-1.5);
+      b.box(0.07,0.11,0.5,m.black,side*0.94,0.58,-0.12);
+    }
+    b.box(0.72,0.13,0.06,m.black,0,0.73,1.84);
+    b.box(0.7,0.06,0.035,m.chrome,0,0.81,1.84);
+  } else if (variant === 'alto') {
+    // Taller modern compact hatch proportions, roof rails and split grille.
+    for (const side of [-1,1]) b.box(0.055,0.07,1.45,m.black,side*0.72,1.72,-0.35);
+    b.box(0.62,0.08,0.045,m.black,0,0.75,1.83);
+    b.box(0.58,0.045,0.035,m.chrome,0,0.83,1.83);
+  }
 }
 
 export function createVehicle(type, color = 0xf0eef5) {
@@ -205,14 +225,14 @@ export function createVehicle(type, color = 0xf0eef5) {
     addWheel(0, 0.36, -0.82, 0.36, 0.18);
     cfg = { max: 34, acc: 17, len: 2.2, rad: 0.55, horn: 520, seat: 'bike' };
   } else {
-    const hatch = type === 'hatch';
-    carBody(b, type === 'police' ? 0xf4f4f8 : color, hatch);
-    const zf = hatch ? 1.22 : 1.45, zr = hatch ? -1.2 : -1.45;
+    const hatch = ['hatch','alto','mehran'].includes(type);
+    carBody(b, type === 'police' ? 0xf4f4f8 : color, hatch, type === 'alto' || type === 'mehran' ? type : 'generic');
+    const zf = type === 'mehran' ? 1.08 : hatch ? 1.22 : 1.45, zr = type === 'mehran' ? -1.08 : hatch ? -1.2 : -1.45;
     for (const s of [-1, 1]) {
       addWheel(s * 0.94, 0.37, zf, 0.37, 0.26, true);
       addWheel(s * 0.94, 0.37, zr, 0.37, 0.26);
     }
-    cfg = { max: hatch ? 28 : 36, acc: hatch ? 12 : 15, len: hatch ? 3.6 : 4.5, rad: 1.05, horn: 390, seat: 'hidden' };
+    cfg = { max: type === 'mehran' ? 25 : hatch ? 29 : 36, acc: type === 'mehran' ? 10 : hatch ? 12 : 15, len: type === 'mehran' ? 3.2 : hatch ? 3.6 : 4.5, rad: type === 'mehran' ? 0.92 : 1.05, horn: 390, seat: 'hidden' };
   }
   const body = b.group();
   root.add(body);
