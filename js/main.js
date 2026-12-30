@@ -5,6 +5,7 @@ import { createVehicle, place, animateVehicle, drive, trafficLanes, setLane, upd
 import { createPerson, animatePerson, sitOnBike, standUp, createPedestrians, updatePedestrians } from './player.js';
 import { input, initControls, releaseAll } from './controls.js';
 import { drawMap, updateHud, toast, tickToast } from './hud.js';
+import { createSocial } from './social.js';
 
 const $ = id => document.getElementById(id);
 const renderer = new THREE.WebGLRenderer({ canvas: $('gl'), antialias: true, powerPreference: 'high-performance' });
@@ -37,7 +38,8 @@ resize();
 
 const state = { cash: 0, health: 100, stars: 0, minutes: 18 * 60 + 45, paused: true, calm: 0, crashCool: 0, busted: 0 };
 const vehicles = [], police = [];
-let traffic = [], peds = [], plazaVisitors = [], city, socialPlaza, atPlaza = false, hero, car = null, vy = 0, yaw = 0, pitch = 0.2, cockpit = false;
+let traffic = [], peds = [], plazaVisitors = [], city, socialPlaza, social = null, atPlaza = false, hero, car = null, vy = 0, yaw = 0, pitch = 0.2, cockpit = false;
+const remotePlayers = new Map();
 
 const addVehicle = v => { vehicles.push(v); scene.add(v.group); return v; };
 
@@ -77,6 +79,31 @@ function populate() {
     visitor.group.position.set(300+Math.cos(visitor.plazaAngle)*visitor.plazaRadius,0,300+Math.sin(visitor.plazaAngle)*visitor.plazaRadius);
     visitor.group.rotation.y=-visitor.plazaAngle; scene.add(visitor.group); plazaVisitors.push(visitor);
   }
+}
+
+function receiveRemotePlayers(players) {
+  const active = new Set();
+  for (const data of players) {
+    if (!data.uid) continue;
+    active.add(data.uid);
+    let entry = remotePlayers.get(data.uid);
+    if (!entry) {
+      const colors = { blue: 0x3979b8, green: 0x47865b, gold: 0xc39b42, red: 0x9b4252 };
+      const person = createPerson({ shirt: colors[data.avatar] || colors.blue, pants: 0x263246, long: true });
+      person.group.position.set(Number(data.x) || 300, 0, Number(data.z) || 330);
+      scene.add(person.group);
+      entry = { person, name: data.name || 'Player', target: new THREE.Vector3(person.group.position.x, 0, person.group.position.z), rotation: Number(data.rotation) || 0 };
+      remotePlayers.set(data.uid, entry);
+    }
+    entry.name = data.name || 'Player';
+    entry.target.set(Number(data.x) || 300, 0, Number(data.z) || 330);
+    entry.rotation = Number(data.rotation) || 0;
+  }
+  for (const [uid, entry] of remotePlayers) {
+    if (!active.has(uid)) { scene.remove(entry.person.group); remotePlayers.delete(uid); }
+  }
+  const roster = $('onlinePlayers');
+  if (roster) roster.textContent = players.length ? players.map(p => p.name || 'Player').join(' · ') : 'No other players connected yet.';
 }
 
 // ---------- missions ----------
@@ -316,6 +343,13 @@ function update(dt) {
     v.group.visible = Math.abs(v.group.position.x - p.x) < 150 && Math.abs(v.group.position.z - p.z) < 150;
   }
   updatePedestrians(peds, dt, p);
+  if (social) social.updatePosition({ x: p.x, z: p.z, rotation: car ? car.a : yaw }, atPlaza);
+  for (const entry of remotePlayers.values()) {
+    const before = entry.person.group.position.clone();
+    entry.person.group.position.lerp(entry.target, Math.min(1, dt * 5));
+    entry.person.group.rotation.y = entry.rotation;
+    animatePerson(entry.person, before.distanceTo(entry.person.group.position) / Math.max(dt, 0.001), dt);
+  }
   for (const visitor of plazaVisitors) {
     visitor.plazaAngle += visitor.plazaSpeed * dt;
     const x=300+Math.cos(visitor.plazaAngle)*visitor.plazaRadius, z=300+Math.sin(visitor.plazaAngle)*visitor.plazaRadius;
@@ -424,9 +458,33 @@ async function init() {
   city = await buildCity(scene, p => { bar.style.width = Math.round(p * 100) + '%'; });
   socialPlaza = buildSocialPlaza(scene);
   populate();
+  social = createSocial(receiveRemotePlayers);
+  const savedProfile = social.getProfile();
+  $('profileName').value = savedProfile.name;
+  $('profileAvatar').value = savedProfile.avatar;
+  $('saveProfile').addEventListener('click', () => {
+    const profile = social.saveProfile({ name: $('profileName').value, avatar: $('profileAvatar').value });
+    $('profileName').value = profile.name;
+    $('profileStatus').textContent = 'Profile saved on this device. Name: ' + profile.name;
+    toast('Player profile saved');
+  });
+  $('connectOnline').addEventListener('click', async () => {
+    $('connectOnline').disabled = true;
+    $('profileStatus').textContent = 'Connecting to online Social Plaza...';
+    const result = await social.connect();
+    $('profileStatus').textContent = result.message;
+    $('connectOnline').textContent = result.ok ? 'CONNECTED' : 'SETUP REQUIRED';
+    $('connectOnline').disabled = false;
+    if (result.ok) toast('Online profile connected');
+  });
+  $('bprofile').addEventListener('click', () => {
+    $('profile').hidden = false; state.paused = true;
+    $('profileStatus').textContent = social.connected ? 'Connected. Enter Social Plaza to appear online.' : 'Offline profile saved on this device. Connect online to join other players.';
+  });
   startMission();
   initControls(k => {
     if (state.paused) return;
+    if (k === 'profile') { pause('profile'); return; }
     if (k === 'plaza') {
       atPlaza = !atPlaza;
       const destination = atPlaza ? socialPlaza : {x:-6.5,z:46};
